@@ -14,7 +14,7 @@ export interface ScheduleRow {
 
 export interface DateEntry    { id: string; date_range: string; week_start: string; week_end: string; }
 export interface TaftEntry    { id: string; store_name: string; taft_name: string; start_date: string; end_date: string; }
-export interface TimeCode     { id: string; code_time: string; definition_code: string; }
+export interface TimeCode     { id: string; code_time: string; definition_code: string; time_start?: string; time_end?: string; overtime?: string; work_hours?: string; type?: string; }
 export interface StoreEntry   { id: string; store_name: string; }
 export interface StoreWagesEntry {
   id: string;

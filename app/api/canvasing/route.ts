@@ -1,9 +1,20 @@
-import { actorName } from '@/lib/authz';
+import { actorName, sessionUser } from '@/lib/authz';
 import { jsonWithEtag } from '@/lib/etag';
 import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData, updateSheetRow, deleteSheetRows } from '@/lib/sheets';
 import { uploadToGoogleDrive } from '@/lib/drive';
+
+// Akun Store/Merchant hanya boleh mengubah/menghapus entri tokonya sendiri (kolom store = user_name);
+// akun lain (admin/pengelola) bebas. Ditegakkan di server — tombol di UI hanya soal tampilan.
+async function forbiddenFor(request: NextRequest, entryStore: string): Promise<NextResponse | null> {
+  const user = await sessionUser(request);
+  if (!user) return NextResponse.json({ error: 'Sesi tidak valid' }, { status: 401 });
+  if ((user.role === 'store' || user.role === 'merchant') && String(entryStore || '').trim().toLowerCase() !== String(user.user_name || '').trim().toLowerCase()) {
+    return NextResponse.json({ error: 'Anda hanya bisa mengubah entri toko sendiri' }, { status: 403 });
+  }
+  return null;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -157,6 +168,8 @@ export async function PUT(request: NextRequest) {
         { status: 404 }
       );
     }
+    const denied = await forbiddenFor(request, entries[entryIndex].store);
+    if (denied) return denied;
 
     const entry = entries[entryIndex];
     const rowIndex = entryIndex + 2;
@@ -240,6 +253,8 @@ export async function DELETE(request: NextRequest) {
         { status: 404 }
       );
     }
+    const denied = await forbiddenFor(request, entries[entryIndex].store);
+    if (denied) return denied;
 
     const rowIndex = entryIndex + 2;
     await deleteSheetRows('canvasing_store', [rowIndex]);

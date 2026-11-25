@@ -17,7 +17,7 @@ function buildStockBalanceUrl(): string {
   return (
     `https://erp.luminae.id/app/query-report/Stock%20Balance` +
     `?company=MAHA+NAGARI+NUSANTARA&from_date=${fromDate}&to_date=${toDate}` +
-    `&warehouse=%5B%22Torch+Jogja+-+T%22%2C%22Torch+Margonda+-+T%22%2C%22Torch+Purwokerto+-+T%22%2C%22Torch+Store+Lembong+-+T%22%2C%22Torch+Karawang+-+T%22%2C%22Torch+Lampung+-+T%22%2C%22Torch+Surabaya+-+T%22%2C%22Torch+Pekalongan+-+T%22%2C%22Torch+Store+Cirebon+-+T%22%2C%22Torch+Neka+Bogor+-+T%22%2C%22Torch+Neka+Ciputat+-+T%22%2C%22Torch+Neka+Condet+-+T%22%2C%22Torch+Neka+Meruyung+-+T%22%2C%22Torch+Gramedia+Botani+Square+-+T%22%2C%22Torch+Gramedia+Gajah+Mada+-+T%22%2C%22Torch+Gramedia+Pandanaran+-+T%22%2C%22Torch+Gramedia+Sam+Ratulangi+-+T%22%2C%22Vega+Toys+%26+Hobbies+-+T%22%2C%22Torch+Metro+Trans+Studio+Mall+Bandung+-+T%22%5D` +
+    `&warehouse=%5B%22Torch+Jogja+-+T%22%2C%22Torch+Margonda+-+T%22%2C%22Torch+Purwokerto+-+T%22%2C%22Torch+Store+Lembong+-+T%22%2C%22Torch+Karawang+-+T%22%2C%22Torch+Lampung+-+T%22%2C%22Torch+Surabaya+-+T%22%2C%22Torch+Pekalongan+-+T%22%2C%22Torch+Store+Cirebon+-+T%22%2C%22Torch+Neka+Bogor+-+T%22%2C%22Torch+Neka+Ciputat+-+T%22%2C%22Torch+Neka+Condet+-+T%22%2C%22Torch+Neka+Meruyung+-+T%22%2C%22Torch+Gramedia+Botani+Square+-+T%22%2C%22Torch+Gramedia+Gajah+Mada+-+T%22%2C%22Torch+Gramedia+Pandanaran+-+T%22%2C%22Torch+Gramedia+Sam+Ratulangi+-+T%22%2C%22Torch+Shipper+Margonda+-+T%22%2C%22Torch+Metro+Trans+Studio+Mall+Bandung+-+T%22%5D` +
     `&valuation_field_type=Currency`
   );
 }

@@ -22,13 +22,6 @@ const SPREADSHEET_MAP: Record<string, string> = {
   javelin: process.env.SPREADSHEET_STOCK || "",
   result_stock: process.env.SPREADSHEET_STOCK || "",
   pca_stock: process.env.SPREADSHEET_STOCK || "",
-  // Snapshot "kemarin" result_stock/pca_stock — diisi lewat getRawSheetValues()
-  // + updateSheetDataWithHeader() tepat sebelum import baru (lihat
-  // app/api/stock/import/route.ts), karena result_stock/pca_stock adalah
-  // sheet RUMUS yang recalculate otomatis begitu erp_stock_balance/javelin
-  // berubah — tidak ada "versi lama" tersimpan kecuali di-snapshot manual.
-  result_stock_yesterday: process.env.SPREADSHEET_STOCK || "",
-  pca_stock_yesterday: process.env.SPREADSHEET_STOCK || "",
   powerbi_threshold: process.env.SPREADSHEET_STOCK || "",
   last_update: process.env.SPREADSHEET_STOCK || "",
   // ✅ system_config pakai spreadsheet terpisah agar tidak kena beban SPREADSHEET_STOCK
@@ -91,6 +84,7 @@ const SPREADSHEET_MAP: Record<string, string> = {
   clearance_catalog: process.env.SPREADSHEET_CATALOG || "",
   jastiper_catalog: process.env.SPREADSHEET_CATALOG || "",
   revo_catalog: process.env.SPREADSHEET_CATALOG || "",
+  shipper_catalog: process.env.SPREADSHEET_CATALOG || "",
   // ✅ Step ERP — satu spreadsheet, satu tab per type (lihat lib/stepErpConfig.ts)
   material_request_store: process.env.SPREADSHEET_STEP_ERP || "",
   stock_entry_store: process.env.SPREADSHEET_STEP_ERP || "",
@@ -128,10 +122,9 @@ const SHEET_RANGE: Record<string, string> = {
   online_catalog: "A1:G", // id, artikel, category, color, stock, image_url, price
   jastiper_catalog: "A1:P", // sku, item_name, display_name, tier_product, collection_product, artikel, warna, kategori, harga_normal, diskon, harga_tampil, foto_utama, semua_foto, stok, habis, product_tampil
   revo_catalog: "A1:P", // sama dengan jastiper_catalog
+  shipper_catalog: "A1:P", // sama dengan jastiper_catalog
   result_stock: "A1:M",       // ~36 kolom — sheet stok besar, batasi (L = tier_product, M = tier_phase)
   pca_stock: "A1:M",           // ~26 kolom (L = tier_product, M = tier_phase)
-  result_stock_yesterday: "A1:M", // header sama persis dengan result_stock
-  pca_stock_yesterday: "A1:M",     // header sama persis dengan pca_stock
   erp_stock_balance: "A1:P",
   master_item: "A1:L",         // K = tier_product, L = tier_phase
   master_item_images: "A1:O",  // sama dengan master_item + product_color, product_detail_color, catalog_images (link CDN dipisah ";")
@@ -435,7 +428,7 @@ export async function withCache<T>(key: string, ttlMs: number, fetcher: () => Pr
 
 // ✅ Ambil isi sheet APA ADANYA (header di baris 1 + seluruh baris data),
 // tanpa dikonversi jadi array-of-object seperti getSheetData. Dipakai untuk
-// snapshot mentah (misal result_stock/pca_stock → *_yesterday) supaya urutan
+// salinan mentah sheet supaya urutan
 // kolom dan header persis sama, tanpa bergantung pada urutan key object JS.
 export async function getRawSheetValues(sheetName: string): Promise<any[][]> {
   const spreadsheetId = getSpreadsheetId(sheetName);

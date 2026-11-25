@@ -4,6 +4,7 @@ import { audit } from "@/lib/audit";
 import { bumpCatalogVersion, getCatalogMeta, CATALOG_KEYS } from "@/lib/catalogVersion";
 import { JASTIPER_KEY, loadJastiperCatalog } from "@/lib/jastiperCatalog";
 import { REVO_KEY, loadRevoCatalog } from "@/lib/revoCatalog";
+import { SHIPPER_KEY, loadShipperCatalog } from "@/lib/shipperCatalog";
 import { blobConfigured, publishCatalogJson } from "@/lib/catalogBlob";
 
 export const dynamic = "force-dynamic";
@@ -22,10 +23,10 @@ export async function POST(request: NextRequest) {
     }
     // Katalog Jastiper: tanpa PDF — server hanya membaca sheet (1 panggilan) lalu menyimpan JSON kecil ke Blob.
     // Revo: sama persis, tapi hanya lewat refresh manual ini (tanpa jadwal harian).
-    if (key === JASTIPER_KEY || key === REVO_KEY) {
+    if (key === JASTIPER_KEY || key === REVO_KEY || key === SHIPPER_KEY) {
       if (!blobConfigured()) return NextResponse.json({ error: "Vercel Blob belum terhubung" }, { status: 500 });
-      const sheet = key === REVO_KEY ? "revo_catalog" : "jastiper_catalog";
-      const data = key === REVO_KEY ? await loadRevoCatalog() : await loadJastiperCatalog();
+      const sheet = key === REVO_KEY ? "revo_catalog" : key === SHIPPER_KEY ? "shipper_catalog" : "jastiper_catalog";
+      const data = key === REVO_KEY ? await loadRevoCatalog() : key === SHIPPER_KEY ? await loadShipperCatalog() : await loadJastiperCatalog();
       if (!data) return NextResponse.json({ error: `Sheet ${sheet} kosong / tidak ada produk ready` }, { status: 422 });
       const { version } = await publishCatalogJson(key, user.user_name, JSON.stringify(data));
       audit(request, "UPDATE", `Refresh katalog ${key} (${data.products.length} produk)`, "catalog", key);

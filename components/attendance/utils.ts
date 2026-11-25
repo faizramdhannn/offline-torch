@@ -128,6 +128,8 @@ const isFull13Store = (storeName: string | undefined | null) =>
 export function codeHours(code: string | undefined | null, storeName: string | undefined | null): number {
   const c = String(code ?? '').trim().toUpperCase();
   if (!c) return 0;
+  // Dari sheet: jam di tabel = work_hours + lembur terjadwal (F di toko khusus sudah +1 lewat codeOvertime).
+  if (sheetWork && c in sheetWork) return sheetWork[c] + (sheetWork[c] > 0 ? codeOvertime(c, storeName) : 0);
   if (c === 'F' && isFull13Store(storeName)) return FULL_HOURS_SPECIAL;
   return WORK_HOURS[c] ?? 0;
 }
@@ -136,11 +138,29 @@ export function codeHours(code: string | undefined | null, storeName: string | u
 export const totalHours = (codes: (string | undefined | null)[], storeName: string | undefined | null) =>
   codes.reduce<number>((n, c) => n + codeHours(c, storeName), 0);
 
-/** Jam lembur terjadwal satu kode (MF 2, F 4 — 5 di Karawang/Purwokerto/Jogja; P/S/M dan lainnya 0). */
+// Jadwal per kode dari sheet time_schedule: kolom work_hours & overtime (null = belum dimuat → pakai aturan bawaan di constants).
+let sheetWork: Record<string, number> | null = null;
+let sheetOvertime: Record<string, number> | null = null;
+const numOf = (v: unknown) => parseFloat(String(v ?? '').replace(',', '.'));
+export function setSheetSchedule(rows: { code_time?: string; work_hours?: string; overtime?: string }[]) {
+  const w: Record<string, number> = {}, o: Record<string, number> = {};
+  for (const r of rows) {
+    const c = String(r.code_time ?? '').trim().toUpperCase();
+    if (!c || c in w || c in o) continue;
+    const wn = numOf(r.work_hours), on = numOf(r.overtime);
+    if (!isNaN(wn)) w[c] = wn;
+    if (!isNaN(on)) o[c] = on;
+  }
+  sheetWork = Object.keys(w).length ? w : null;
+  sheetOvertime = Object.keys(o).length ? o : null;
+}
+
+/** Jam lembur terjadwal satu kode: dari sheet time_schedule (kolom overtime); cadangan: MF 2, F 4. F di Karawang/Purwokerto/Jogja +1 jam. */
 export function codeOvertime(code: string | undefined | null, storeName: string | undefined | null): number {
   const c = String(code ?? '').trim().toUpperCase();
-  if (c === 'F' && isFull13Store(storeName)) return FULL_OVERTIME_SPECIAL;
-  return OVERTIME_HOURS[c] ?? 0;
+  const base = sheetOvertime && c in sheetOvertime ? sheetOvertime[c] : (OVERTIME_HOURS[c] ?? 0);
+  if (c === 'F' && isFull13Store(storeName)) return base + (FULL_OVERTIME_SPECIAL - (OVERTIME_HOURS.F ?? 0));
+  return base;
 }
 
 export const totalOvertime = (codes: (string | undefined | null)[], storeName: string | undefined | null) =>

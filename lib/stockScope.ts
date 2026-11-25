@@ -1,7 +1,10 @@
 // Akun Store/Merchant boleh melihat stok semua toko & merchant (gudang yang punya akun Store/Merchant),
-// tetapi tidak gudang partner (Neka, Gramedia, Vega, Metro, ...) yang tidak punya akun.
+// tetapi tidak gudang partner (Neka, Gramedia, Metro, ...), kecuali Torch Shipper Margonda yang tidak punya akun.
 // Nama akun ("Torch Cirebon") dicocokkan dengan nilai kolom `warehouse` di sheet ("Torch Store Cirebon - T").
 // Murni (tanpa DB) — dipakai server (`/api/stock`) dan tes.
+
+// Gudang non-akun yang tetap boleh dilihat Store/Merchant (selain gudang yang cocok dengan akun).
+const OPEN_WAREHOUSES = ["Torch Shipper Margonda - T"];
 
 function norm(s: string): string {
   return String(s || "")
@@ -32,6 +35,7 @@ export function scopeStockRows<T extends { warehouse?: string; Warehouse?: strin
 ): T[] {
   return rows.filter((r) => {
     const w = String(r.warehouse ?? r.Warehouse ?? "");
+    if (OPEN_WAREHOUSES.some((o) => norm(o) === norm(w))) return true;
     return accounts.some((a) => warehouseBelongsTo(a, w));
   });
 }

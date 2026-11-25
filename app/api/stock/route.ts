@@ -7,7 +7,7 @@ import { isStoreScoped, scopeStockRows } from '@/lib/stockScope';
 
 // Hanya sheet stok yang memang dipakai klien (sebelumnya nama sheet apa pun bisa dibaca).
 const ALLOWED_TYPES = new Set([
-  'result_stock', 'pca_stock', 'master_item', 'result_stock_yesterday', 'pca_stock_yesterday',
+  'result_stock', 'pca_stock', 'master_item',
 ]);
 
 // Memo hasil olahan per array sumber (WeakMap: otomatis hilang saat cache Sheets diganti).
@@ -25,8 +25,8 @@ export async function GET(request: NextRequest) {
 
     const user = await sessionUser(request);
 
-    // Store/Merchant melihat stok semua toko & merchant, tapi bukan gudang partner (Neka/Gramedia/Vega/Metro).
-    const scoped = !!user && isStoreScoped(user.role) && (type === 'result_stock' || type === 'result_stock_yesterday');
+    // Store/Merchant melihat stok semua toko & merchant, tapi bukan gudang partner (Neka/Gramedia/Metro).
+    const scoped = !!user && isStoreScoped(user.role) && type === 'result_stock';
     // HPP/HPT hanya untuk yang berhak (HPJ tetap — dipakai tampilan nilai stok).
     const hideHpp = user?.stock_view_hpp !== 'TRUE';
     const hideHpt = user?.stock_view_hpt !== 'TRUE';

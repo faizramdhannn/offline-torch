@@ -1,13 +1,17 @@
 "use client";
 
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  ComposedChart, Line, LineChart, LabelList, ReferenceLine, Cell,
 } from "recharts";
-import { Download, X, Calendar } from "lucide-react";
+import { Download, X, Calendar, Lightbulb } from "lucide-react";
 import { RESULT_STATUS_OPTIONS, STATUS_META } from "./DomainBadges";
 import { Canvasing } from "@/types";
 import { chartTooltipStyle, chartAxisTick, chartGridStroke } from "@/components/shared/chartStyles";
+import { buildWeekly, groupBy, buildInsights, tally, type NamedTally } from "@/lib/canvasingReport";
+
+// Warna cerita: hijau = berhasil, biru = masih berjalan, merah muda = gugur (Reject/Cancel)
+const C_DEAL = "#10B981", C_PIPE = "#3B82F6", C_LOST = "#F87171";
 
 // ── Derived data helpers ──────────────────────────────────────────────────────
 
@@ -24,30 +28,72 @@ export function buildReportData(filteredData: Canvasing[], toTitleCase: (s: stri
   });
 }
 
-export function buildPieData(filteredData: Canvasing[]) {
-  return RESULT_STATUS_OPTIONS.map((status) => ({
-    name: status,
-    value: filteredData.filter((item) => item.result_status === status).length,
-  })).filter((d) => d.value > 0);
-}
-
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-function ChartLegend() {
+const segLabel = { fill: "#fff", fontSize: 10, fontWeight: 600 } as const;
+const hideZero = (v: unknown) => (typeof v === "number" && v > 0 ? v : "");
+
+function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1.5">
-      {RESULT_STATUS_OPTIONS.map((status) => (
-        <div key={status} className="flex items-center gap-1.5">
-          <div
-            className="h-2 w-2 rounded-sm"
-            style={{ backgroundColor: STATUS_META[status]?.color }}
-          />
-          <span className="text-[11px] text-gray-500">{status}</span>
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p className="text-sm font-semibold text-gray-800">{title}</p>
+      {subtitle && <p className="mb-3 mt-0.5 text-[11px] text-gray-500">{subtitle}</p>}
+      {!subtitle && <div className="mb-3" />}
+      {children}
+    </div>
+  );
+}
+
+function Legend3() {
+  return (
+    <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+      {[["Deal", C_DEAL], ["Masih berjalan", C_PIPE], ["Gugur (Reject/Cancel)", C_LOST]].map(([n, c]) => (
+        <div key={n} className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: c }} />
+          <span className="text-[11px] text-gray-500">{n}</span>
         </div>
       ))}
     </div>
   );
 }
+
+function Tip({ active, payload }: { active?: boolean; payload?: { payload: NamedTally & { label?: string } }[] }) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0].payload;
+  return (
+    <div style={chartTooltipStyle as React.CSSProperties} className="bg-white p-2.5 text-[11px] text-gray-700">
+      <p className="mb-1 font-semibold text-gray-900">{d.name ?? d.label}</p>
+      <p>Total: <b>{d.total}</b></p>
+      <p style={{ color: C_DEAL }}>Deal: <b>{d.deal}</b></p>
+      <p style={{ color: C_PIPE }}>Masih berjalan: <b>{d.pipeline}</b></p>
+      <p style={{ color: C_LOST }}>Gugur: <b>{d.lost}</b></p>
+      <p className="mt-1 border-t border-gray-100 pt-1">Win rate: <b>{String(d.rate).replace(".", ",")}%</b></p>
+    </div>
+  );
+}
+
+/** Bar horizontal bertumpuk Deal / berjalan / gugur, label angka di tiap segmen + total di ujung. */
+function StackedBars({ data }: { data: NamedTally[] }) {
+  const rows = data.map((d) => ({ ...d, _end: 0 }));
+  return (
+    <ResponsiveContainer width="100%" height={Math.max(180, rows.length * 38 + 20)}>
+      <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 34, left: 4, bottom: 4 }}>
+        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartGridStroke} opacity={0.35} />
+        <XAxis type="number" hide allowDecimals={false} />
+        <YAxis type="category" dataKey="name" tick={{ ...chartAxisTick, fontSize: 11 }} width={96} axisLine={false} tickLine={false} />
+        <Tooltip content={<Tip />} cursor={{ fill: "rgba(148,163,184,.12)" }} />
+        <Bar dataKey="deal" stackId="a" fill={C_DEAL}><LabelList dataKey="deal" position="center" formatter={hideZero} style={segLabel} /></Bar>
+        <Bar dataKey="pipeline" stackId="a" fill={C_PIPE}><LabelList dataKey="pipeline" position="center" formatter={hideZero} style={segLabel} /></Bar>
+        <Bar dataKey="lost" stackId="a" fill={C_LOST}><LabelList dataKey="lost" position="center" formatter={hideZero} style={segLabel} /></Bar>
+        <Bar dataKey="_end" stackId="a" fill="transparent" isAnimationActive={false}>
+          <LabelList dataKey="total" position="right" style={{ fill: "#334155", fontSize: 11, fontWeight: 700 }} />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+const Empty = () => <div className="flex h-40 items-center justify-center text-sm text-gray-400">Tidak ada data</div>;
 
 // ── ReportView ─────────────────────────────────────────────────────────────────
 
@@ -62,8 +108,9 @@ interface ReportViewProps {
 }
 
 /**
- * Report view: date-range toolbar, two recharts charts, and a summary table.
- * Purely presentational — all data fetching and export logic stays in the page.
+ * Report view: filter tanggal, ringkasan insight otomatis, tren mingguan (kunjungan + win rate),
+ * distribusi status, per toko / kategori / canvasser (semua dengan label data), dan tabel ringkas.
+ * Murni presentasi — pengambilan data & ekspor tetap di page; hitungannya di lib/canvasingReport.ts.
  */
 export function ReportView({
   filteredData,
@@ -75,8 +122,18 @@ export function ReportView({
   toTitleCase,
 }: ReportViewProps) {
   const reportData = buildReportData(filteredData, toTitleCase);
-  const pieData = buildPieData(filteredData);
   const hasDateFilter = dateFrom || dateTo;
+  const weekly = buildWeekly(filteredData);
+  const stores = groupBy(filteredData, "store", toTitleCase);
+  const categories = groupBy(filteredData, "category", (s) => s, 8);
+  const canvassers = groupBy(filteredData, "canvasser", toTitleCase, 8);
+  const overall = tally(filteredData);
+  const insights = buildInsights(filteredData, { weekly, stores, categories: groupBy(filteredData, "category"), canvassers });
+  const statusRows = RESULT_STATUS_OPTIONS.map((st) => ({
+    name: st,
+    value: filteredData.filter((r) => r.result_status === st).length,
+  }));
+  const maxRate = Math.max(20, Math.ceil(Math.max(0, ...weekly.map((w) => w.rate)) / 10) * 10 + 10);
 
   return (
     <>
@@ -131,129 +188,99 @@ export function ReportView({
         </div>
       </div>
 
-      {/* Charts */}
-      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Bar chart */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <p className="mb-4 text-sm font-semibold text-gray-800">
-            Visits per Store
-          </p>
-          {reportData.length > 0 ? (
-            <>
-              <ResponsiveContainer
-                width="100%"
-                height={Math.max(260, reportData.length * 40)}
-              >
-                <BarChart
-                  data={reportData}
-                  layout="vertical"
-                  margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    horizontal={false}
-                    stroke={chartGridStroke}
-                  />
-                  <XAxis
-                    type="number"
-                    tick={{ ...chartAxisTick, fontSize: 10 }}
-                    allowDecimals={false}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="store"
-                    tick={{ ...chartAxisTick, fontSize: 11 }}
-                    width={90}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={chartTooltipStyle}
-                  />
-                  {RESULT_STATUS_OPTIONS.map((status, i) => (
-                    <Bar
-                      key={status}
-                      dataKey={status}
-                      stackId="a"
-                      fill={STATUS_META[status]?.color}
-                      radius={
-                        i === RESULT_STATUS_OPTIONS.length - 1
-                          ? [0, 3, 3, 0]
-                          : [0, 0, 0, 0]
-                      }
-                    />
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
-              <ChartLegend />
-            </>
-          ) : (
-            <div className="flex h-40 items-center justify-center text-sm text-gray-400">
-              Tidak ada data
-            </div>
+      {/* Ringkasan insight */}
+      {insights.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-800">
+            <Lightbulb className="h-4 w-4 text-amber-500" /> Ringkasan
+          </div>
+          <p className="text-base font-semibold leading-snug text-gray-900">{insights[0]}</p>
+          {insights.length > 1 && (
+            <ul className="mt-2 space-y-1">
+              {insights.slice(1).map((t, i) => (
+                <li key={i} className="flex gap-2 text-[13px] text-gray-600">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gray-300" />
+                  {t}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
+      )}
 
-        {/* Pie chart */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <p className="mb-4 text-sm font-semibold text-gray-800">
-            Distribusi Status
-          </p>
-          {pieData.length > 0 ? (
+      {/* Tren mingguan */}
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card title="Tren kunjungan mingguan" subtitle="Minggu dimulai Senin — hijau Deal, biru masih berjalan, merah muda gugur">
+          {weekly.length > 0 ? (
             <>
-              <ResponsiveContainer width="100%" height={200}>
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={40}
-                    outerRadius={85}
-                    dataKey="value"
-                    label={false}
-                    labelLine={false}
-                  >
-                    {pieData.map((entry, i) => (
-                      <Cell
-                        key={`cell-${i}`}
-                        fill={STATUS_META[entry.name]?.color || "#8884d8"}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value, name) => [`${value} visits`, name]}
-                    contentStyle={chartTooltipStyle}
-                  />
-                </PieChart>
+              <ResponsiveContainer width="100%" height={260}>
+                <ComposedChart data={weekly} margin={{ top: 18, right: 8, left: -18, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartGridStroke} opacity={0.35} />
+                  <XAxis dataKey="label" tick={chartAxisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                  <YAxis tick={chartAxisTick} allowDecimals={false} axisLine={false} tickLine={false} />
+                  <Tooltip content={<Tip />} cursor={{ fill: "rgba(148,163,184,.12)" }} />
+                  <Bar dataKey="deal" stackId="w" fill={C_DEAL}><LabelList dataKey="deal" position="center" formatter={hideZero} style={segLabel} /></Bar>
+                  <Bar dataKey="pipeline" stackId="w" fill={C_PIPE}><LabelList dataKey="pipeline" position="center" formatter={hideZero} style={segLabel} /></Bar>
+                  <Bar dataKey="lost" stackId="w" fill={C_LOST} radius={[3, 3, 0, 0]}><LabelList dataKey="lost" position="center" formatter={hideZero} style={segLabel} /></Bar>
+                  <Line dataKey="total" stroke="none" dot={false} activeDot={false} isAnimationActive={false} legendType="none">
+                    <LabelList dataKey="total" position="top" style={{ fill: "#334155", fontSize: 11, fontWeight: 700 }} />
+                  </Line>
+                </ComposedChart>
               </ResponsiveContainer>
-              <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 px-2">
-                {pieData.map((entry) => (
-                  <div key={entry.name} className="flex items-center gap-2">
-                    <div
-                      className="h-2 w-2 shrink-0 rounded-sm"
-                      style={{
-                        backgroundColor:
-                          STATUS_META[entry.name]?.color || "#8884d8",
-                      }}
-                    />
-                    <span className="min-w-0 truncate text-[11px] text-gray-600">
-                      {entry.name}
-                    </span>
-                    <span className="ml-auto shrink-0 text-[11px] font-semibold text-gray-800">
-                      {((entry.value / filteredData.length) * 100).toFixed(0)}%
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <Legend3 />
             </>
-          ) : (
-            <div className="flex h-40 items-center justify-center text-sm text-gray-400">
-              Tidak ada data
-            </div>
-          )}
-        </div>
+          ) : <Empty />}
+        </Card>
+
+        <Card title="Win rate mingguan" subtitle={`Persentase kunjungan yang jadi Deal — garis putus-putus = rata-rata periode (${String(overall.rate).replace(".", ",")}%)`}>
+          {weekly.length > 0 ? (
+            <ResponsiveContainer width="100%" height={260}>
+              <LineChart data={weekly} margin={{ top: 18, right: 16, left: -18, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartGridStroke} opacity={0.35} />
+                <XAxis dataKey="label" tick={chartAxisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                <YAxis tick={chartAxisTick} domain={[0, maxRate]} tickFormatter={(v) => `${v}%`} axisLine={false} tickLine={false} />
+                <Tooltip content={<Tip />} />
+                <ReferenceLine y={overall.rate} stroke="#94A3B8" strokeDasharray="5 4" />
+                <Line dataKey="rate" stroke={C_DEAL} strokeWidth={2.5} dot={{ r: 3.5, fill: C_DEAL, strokeWidth: 0 }} activeDot={{ r: 5 }}>
+                  <LabelList dataKey="rate" position="top" formatter={(v: unknown) => `${String(v).replace(".", ",")}%`} style={{ fill: "#047857", fontSize: 11, fontWeight: 700 }} />
+                </Line>
+              </LineChart>
+            </ResponsiveContainer>
+          ) : <Empty />}
+        </Card>
+      </div>
+
+      {/* Status & per toko */}
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card title="Posisi prospek berdasarkan status" subtitle="Dari tahap awal sampai hasil akhir, dengan jumlah dan persentasenya">
+          {filteredData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={Math.max(220, statusRows.length * 36 + 20)}>
+              <BarChart data={statusRows} layout="vertical" margin={{ top: 4, right: 70, left: 4, bottom: 4 }}>
+                <XAxis type="number" hide />
+                <YAxis type="category" dataKey="name" tick={{ ...chartAxisTick, fontSize: 11 }} width={120} axisLine={false} tickLine={false} />
+                <Tooltip formatter={(v) => [`${v} kunjungan`, ""]} contentStyle={chartTooltipStyle} cursor={{ fill: "rgba(148,163,184,.12)" }} />
+                <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                  {statusRows.map((r) => <Cell key={r.name} fill={STATUS_META[r.name]?.color || "#94A3B8"} />)}
+                  <LabelList dataKey="value" position="right" formatter={(v: unknown) => `${v} (${Math.round((Number(v) / filteredData.length) * 100)}%)`} style={{ fill: "#334155", fontSize: 11, fontWeight: 600 }} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : <Empty />}
+        </Card>
+
+        <Card title="Kunjungan per toko" subtitle="Total di ujung bar; arahkan kursor untuk melihat win rate tiap toko">
+          {stores.length > 0 ? (<><StackedBars data={stores} /><Legend3 /></>) : <Empty />}
+        </Card>
+      </div>
+
+      {/* Kategori & canvasser */}
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card title="Kategori prospek teratas" subtitle="8 kategori dengan kunjungan terbanyak">
+          {categories.length > 0 ? (<><StackedBars data={categories} /><Legend3 /></>) : <Empty />}
+        </Card>
+        <Card title="Canvasser teraktif" subtitle="8 canvasser dengan kunjungan terbanyak">
+          {canvassers.length > 0 ? (<><StackedBars data={canvassers} /><Legend3 /></>) : <Empty />}
+        </Card>
       </div>
 
       {/* Summary table */}

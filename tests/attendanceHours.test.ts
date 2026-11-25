@@ -75,3 +75,24 @@ describe("jam kerja attendance", () => {
     expect(visibleMonths(["2026-12", "2026-11", "2026-10", "2026-09", "2026-08"], now)).toEqual(["2026-12", "2026-11", "2026-10", "2026-09"]);
   });
 });
+
+describe("lembur dari sheet time_schedule", () => {
+  it("memakai kolom overtime sheet, F khusus +1 jam, dan kembali ke bawaan bila kosong", async () => {
+    const { setSheetSchedule } = await import("../components/attendance/utils");
+    setSheetSchedule([
+      { code_time: "S", work_hours: "8", overtime: "1" }, { code_time: "PM", work_hours: "8", overtime: "2" }, { code_time: "F", work_hours: "8", overtime: "6" }, { code_time: "MF", overtime: "" }, { code_time: "O", work_hours: "0", overtime: "0" },
+    ]);
+    expect(codeHours("S", "Torch Lembong")).toBe(9);
+    expect(codeHours("PM", "Torch Lembong")).toBe(10);
+    expect(codeHours("F", "Torch Jogja")).toBe(8 + 6 + 1);
+    expect(codeHours("O", "Torch Lembong")).toBe(0);
+    expect(codeOvertime("S", "Torch Lembong")).toBe(1);
+    expect(codeOvertime("PM", "Torch Lembong")).toBe(2);
+    expect(codeOvertime("F", "Torch Lembong")).toBe(6);
+    expect(codeOvertime("F", "Torch Jogja")).toBe(7);
+    expect(codeOvertime("MF", "Torch Lembong")).toBe(2); // sel kosong → bawaan
+    setSheetSchedule([]);
+    expect(codeOvertime("S", "Torch Lembong")).toBe(0);
+    expect(codeHours("S", "Torch Lembong")).toBe(8);
+  });
+});

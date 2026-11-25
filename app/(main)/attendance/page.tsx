@@ -10,11 +10,14 @@ import { WeeklySchedule } from "@/components/attendance/WeeklySchedule";
 import { MonthlyReport } from "@/components/attendance/MonthlyReport";
 import { MonthlySchedule } from "@/components/attendance/MonthlySchedule";
 import { FullReport } from "@/components/attendance/FullReport";
+import { useTimeSchedule } from "@/components/attendance/timeSchedule";
+import { CodeInfo } from "@/components/attendance/CodeInfo";
 
 const SHOW_LEGACY_TABS = false;
 
 export default function AttendancePage() {
   const router = useRouter();
+  useTimeSchedule(); // muat time_schedule (lembur per kode) lalu render ulang hitungan tabel
   const [user,        setUser]        = useState<any>(null);
   const [isStoreUser, setIsStoreUser] = useState(false);
   const [myStoreName, setMyStoreName] = useState('');
@@ -64,6 +67,8 @@ export default function AttendancePage() {
               : "Jadwal, input absensi, dan laporan kehadiran"
           }
           actions={
+            <>
+            <CodeInfo />
             <div className="flex gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
               {tabs.map(tab => (
                 <button
@@ -79,6 +84,7 @@ export default function AttendancePage() {
                 </button>
               ))}
             </div>
+            </>
           }
         />
 

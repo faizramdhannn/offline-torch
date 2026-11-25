@@ -96,7 +96,7 @@ interface LastUpdate {
 
 // Daftar ini HARUS mencakup semua nilai `warehouse` yang benar-benar ada di
 // sheet result_stock — sebelumnya cuma 9 dari 19 store (partner store seperti
-// Gramedia/Neka/Vega ketinggalan), bikin breakdown per-toko kelihatan kosong
+// Gramedia/Neka/Shipper ketinggalan), bikin breakdown per-toko kelihatan kosong
 // untuk item yang stock-nya cuma ada di store yang tidak ke-list.
 const WAREHOUSES = [
   { name: "Margonda",              key: "Torch Margonda - T" },
@@ -116,7 +116,7 @@ const WAREHOUSES = [
   { name: "Gramedia Gajah Mada",    key: "Torch Gramedia Gajah Mada - T" },
   { name: "Gramedia Botani Square", key: "Torch Gramedia Botani Square - T" },
   { name: "Gramedia Sam Ratulangi", key: "Torch Gramedia Sam Ratulangi - T" },
-  { name: "Vega Toys & Hobbies",    key: "Vega Toys & Hobbies - T" },
+  { name: "Shipper Margonda",       key: "Torch Shipper Margonda - T" },
   { name: "Metro TSM Bandung",      key: "Torch Metro Trans Studio Mall Bandung - T" },
 ];
 
@@ -264,10 +264,6 @@ export default function StockPage() {
   const [showCalculatorModal, setShowCalculatorModal] = useState(false);
   const [storeBreakdownItem, setStoreBreakdownItem] = useState<StockItem | null>(null);
   const [showStockSummaryPopup, setShowStockSummaryPopup] = useState(false);
-  // Map "sku::warehouse" -> stock kemarin, dari result_stock_yesterday /
-  // pca_stock_yesterday (snapshot yang diisi otomatis oleh proses import,
-  // lihat app/api/stock/import/route.ts). Kosong untuk view "master".
-  const [yesterdayStockMap, setYesterdayStockMap] = useState<Record<string, string>>({});
 
   const categoryDropdownRef = useRef<HTMLDivElement>(null);
   const gradeDropdownRef = useRef<HTMLDivElement>(null);
@@ -414,7 +410,6 @@ export default function StockPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-    if (!silent) fetchYesterdayData();
   };
 
   // Cache di IndexedDB per sheet (store/pca/master) — sama seperti menu
@@ -431,37 +426,12 @@ export default function StockPage() {
       if (isCacheFresh(cached, STOCK_CACHE_TTL_MS)) {
         applyStockResult(cached!.value);
         setLoading(false);
-        fetchYesterdayData();
         fetchStockFromServer(sheetName, true);
         return;
       }
     }
 
     await fetchStockFromServer(sheetName, false);
-  };
-
-  // Stock "kemarin" hanya relevan untuk view store/pca (view master tidak
-  // punya kolom stock sama sekali). Gagal diam-diam kalau sheet *_yesterday
-  // belum pernah ke-snapshot (misal belum ada import sejak fitur ini dibuat)
-  // — detail panel akan menampilkan "-" untuk stock kemarin.
-  const fetchYesterdayData = async () => {
-    if (selectedView === "master") { setYesterdayStockMap({}); return; }
-    try {
-      const sheetName = selectedView === "pca" ? "pca_stock_yesterday" : "result_stock_yesterday";
-      const response = await fetch(`/api/stock?type=${sheetName}`);
-      const result = await response.json();
-      if (!response.ok || !Array.isArray(result)) { setYesterdayStockMap({}); return; }
-      const map: Record<string, string> = {};
-      result.forEach((item: any) => {
-        const sku = item.sku || item.SKU || "";
-        const warehouse = item.warehouse || item.Warehouse || "";
-        const stock = item.stock || item.Stock || "";
-        if (sku) map[`${sku}::${warehouse}`] = stock;
-      });
-      setYesterdayStockMap(map);
-    } catch {
-      setYesterdayStockMap({});
-    }
   };
 
     const fetchLastUpdate = async () => {
@@ -1250,7 +1220,6 @@ export default function StockPage() {
                 parseDiscount={parseDiscount}
                 parseHarga={parseHarga}
                 formatRupiah={formatRupiah}
-                yesterdayStockMap={yesterdayStockMap}
                 skuToBadges={skuToBadges}
                 onBarcodeClick={setQrItem}
                 canViewStoreBreakdown={!!user.stock_export && selectedView === "store"}

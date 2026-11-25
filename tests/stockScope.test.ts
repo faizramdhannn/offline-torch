@@ -17,9 +17,9 @@ describe("stockScope", () => {
     const accounts = [lembong, { name: "Torch Jogja", user_name: "jogja" }, { name: "Torch Lampung", user_name: "lampung" }];
     const rows = [
       { warehouse: "Torch Jogja - T" }, { warehouse: "Torch Store Lembong - T" }, { warehouse: "Torch Lampung - T" },
-      { warehouse: "Torch Neka Condet - T" }, { warehouse: "Torch Gramedia Pandanaran - T" }, { warehouse: "Vega Toys & Hobbies - T" },
+      { warehouse: "Torch Neka Condet - T" }, { warehouse: "Torch Gramedia Pandanaran - T" }, { warehouse: "Torch Shipper Margonda - T" },
     ];
-    expect(scopeStockRows(rows, accounts).map((r) => r.warehouse)).toEqual(["Torch Jogja - T", "Torch Store Lembong - T", "Torch Lampung - T"]);
+    expect(scopeStockRows(rows, accounts).map((r) => r.warehouse)).toEqual(["Torch Jogja - T", "Torch Store Lembong - T", "Torch Lampung - T", "Torch Shipper Margonda - T"]);
   });
   it("peran", () => {
     expect(isStoreScoped("store")).toBe(true);

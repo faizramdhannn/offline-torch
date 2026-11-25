@@ -49,6 +49,12 @@ const CATALOGS: CatalogEntry[] = [
     path: "/revo-catalog",
   },
   {
+    key: "shipper",
+    name: "Shipper Catalog",
+    description: "Katalog web untuk shipper: sama seperti Jastiper, tetapi diurutkan dari harga termurah dengan pembatas rentang harga. Dari sheet shipper_catalog — refresh harian.",
+    path: "/shipper-catalog",
+  },
+  {
     key: "gundam",
     name: "Gundam Catalog",
     description: "Katalog A4 landscape Torch × Mobile Suit Gundam — cover, daftar isi, satu halaman per produk, halaman stiker.",
@@ -79,7 +85,7 @@ export default function CatalogPage() {
   useEffect(() => { loadMeta(); }, []);
 
   const [progress, setProgress] = useState("");
-  const JSON_CATALOGS = ["jastiper", "revo"]; // katalog web (JSON), tanpa PDF
+  const JSON_CATALOGS = ["jastiper", "revo", "shipper"]; // katalog web (JSON), tanpa PDF
   const refreshCatalog = async (entry: CatalogEntry) => {
     if (!user) return;
     setRefreshing(entry.key);

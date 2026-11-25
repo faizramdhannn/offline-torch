@@ -37,8 +37,6 @@ interface StockTableProps {
   parseDiscount: (v: string | undefined | null) => number;
   parseHarga: (v: string | undefined | null) => number;
   formatRupiah: (v: number) => string;
-  /** Map "sku::warehouse" -> stock kemarin (dari result_stock_yesterday/pca_stock_yesterday). */
-  yesterdayStockMap?: Record<string, string>;
   /** SKU -> badge collection (Gundam, Watch, Metro Ride, dst) yang cocok, dari Customer Segmentation. */
   skuToBadges?: Record<string, { label: string; logo_url: string }[]>;
   /** Dipanggil saat tombol "Barcode" di detail panel diklik. */
@@ -256,40 +254,6 @@ function HpjInline({
   return <span className="text-[13px] font-bold text-gray-900">{item.hpj}</span>;
 }
 
-function parseStockNum(v: string | undefined | null): number | null {
-  if (v === undefined || v === null || v === "") return null;
-  const n = parseInt(String(v).replace(/[^0-9-]/g, ""), 10);
-  return isNaN(n) ? null : n;
-}
-
-// Keterangan Sold/Restock: bandingkan stock kemarin vs hari ini.
-// - kemarin > hari ini  → "Sold", gap = kemarin - hari ini
-// - hari ini > kemarin  → "Restock", gap = hari ini - kemarin
-// - sama / data tidak lengkap → tidak ada keterangan
-function StockChangeBadge({ today, yesterday }: { today: string; yesterday: string | undefined }) {
-  const todayNum = parseStockNum(today);
-  const yesterdayNum = parseStockNum(yesterday);
-
-  if (todayNum === null || yesterdayNum === null) {
-    return <span className="text-[11px] text-gray-400">-</span>;
-  }
-  const gap = Math.abs(todayNum - yesterdayNum);
-  if (gap === 0) {
-    return <span className="text-[11px] text-gray-400">Tidak ada perubahan</span>;
-  }
-  const isSold = yesterdayNum > todayNum;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold",
-        isSold ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"
-      )}
-    >
-      {isSold ? "Sold" : "Restock"} {gap} pcs
-    </span>
-  );
-}
-
 function ThresholdCell({ item }: { item: StockItem }) {
   const thresholdVal = parseInt(String(item.threshold ?? "").replace(/[^0-9]/g, "")) || 0;
   const stockVal = parseInt(String(item.stock ?? "").replace(/[^0-9-]/g, "")) || 0;
@@ -368,7 +332,6 @@ export function StockTable({
   parseDiscount,
   parseHarga,
   formatRupiah,
-  yesterdayStockMap = {},
   skuToBadges = {},
   onBarcodeClick,
   canViewStoreBreakdown = false,
@@ -429,7 +392,6 @@ export function StockTable({
           {items.map((item, index) => {
             const rowKey = `${item.sku}-${item.warehouse ?? ""}-${index}`;
             const isExpanded = expandedKey === rowKey;
-            const yesterdayStock = yesterdayStockMap[`${item.sku}::${item.warehouse ?? ""}`];
             return (
           <Fragment key={rowKey}>
             <tr
@@ -540,14 +502,6 @@ export function StockTable({
                           <div className="text-[9px] uppercase tracking-wide text-gray-400">Stock Hari Ini</div>
                           <div className="text-sm font-semibold text-gray-800">{item.stock || "-"}</div>
                         </div>
-                        <div>
-                          <div className="text-[9px] uppercase tracking-wide text-gray-400">Stock Kemarin</div>
-                          <div className="text-sm font-semibold text-gray-800">{yesterdayStock ?? "-"}</div>
-                        </div>
-                        <div>
-                          <div className="text-[9px] uppercase tracking-wide text-gray-400">Keterangan</div>
-                          <StockChangeBadge today={item.stock} yesterday={yesterdayStock} />
-                        </div>
                       </>
                     )}
                     {canViewStoreBreakdown && onShowStoreBreakdown && (
@@ -575,7 +529,6 @@ export function StockTable({
       {items.map((item, index) => {
         const rowKey = `m-${item.sku}-${item.warehouse ?? ""}-${index}`;
         const isExpanded = expandedKey === rowKey;
-        const yesterdayStock = yesterdayStockMap[`${item.sku}::${item.warehouse ?? ""}`];
         const thresholdVal = parseInt(String(item.threshold ?? "").replace(/[^0-9]/g, "")) || 0;
         const stockVal = parseInt(String(item.stock ?? "").replace(/[^0-9-]/g, "")) || 0;
         const belowThreshold = thresholdVal > 0 && stockVal <= thresholdVal;
@@ -658,18 +611,6 @@ export function StockTable({
 
             {isExpanded && (
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-white/70 p-2.5" onClick={(e) => e.stopPropagation()}>
-                {showStockColumn && (
-                  <>
-                    <div>
-                      <div className="text-[9px] uppercase tracking-wide text-gray-400">Stock Kemarin</div>
-                      <div className="text-sm font-semibold text-gray-800">{yesterdayStock ?? "-"}</div>
-                    </div>
-                    <div>
-                      <div className="text-[9px] uppercase tracking-wide text-gray-400">Keterangan</div>
-                      <StockChangeBadge today={item.stock} yesterday={yesterdayStock} />
-                    </div>
-                  </>
-                )}
                 <div className="text-[11px] text-gray-500">
                   {[item.category, item.grade, item.tier_product, item.tier_phase].filter(Boolean).map((v) => toProperCase(v)).join(" · ")}
                 </div>

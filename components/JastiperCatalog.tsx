@@ -327,7 +327,7 @@ export function Detail({ p, onClose, simple = false }: { p: JProduct; onClose: (
   );
 }
 
-export default function JastiperCatalog({ dataUrl }: { dataUrl: string }) {
+export default function JastiperCatalog({ dataUrl, title = "Katalog Produk" }: { dataUrl: string; title?: string }) {
   const [data, setData] = useState<JastiperData | null>(null);
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
@@ -411,7 +411,7 @@ export default function JastiperCatalog({ dataUrl }: { dataUrl: string }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={LOGO} alt="Torch" className="h-7 w-auto" />
           <div className="mr-auto">
-            <h1 className="text-sm font-bold leading-tight">Katalog Produk</h1>
+            <h1 className="text-sm font-bold leading-tight">{title}</h1>
             {data && <p className="hidden text-[11px] text-neutral-500 sm:block">{data.products.length} produk ready · diperbarui {stamp(data.updated)}</p>}
           </div>
           <label className="relative order-last w-full sm:order-none sm:w-64 print:hidden">
