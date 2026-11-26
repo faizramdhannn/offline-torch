@@ -3,72 +3,18 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeCanvas } from "qrcode.react";
-import { BookOpen, Download, ExternalLink, QrCode, RefreshCw, X } from "lucide-react";
+import { BookOpen, Download, X } from "lucide-react";
 import { useSessionGuard } from "@/hooks/useSessionGuard";
 import { Button } from "@/components/shared/Button";
-import { GlassCard } from "@/components/shared/GlassCard";
+import { CatalogCard } from "@/components/catalog/CatalogCard";
+import { CATALOGS, type CatalogEntry } from "@/components/catalog/catalogList";
 
-// Menu Catalog — digerbang permission `canvasing` (sama seperti menu
+// Menu Catalog (daftar di components/catalog/catalogList.ts) — digerbang permission `canvasing` (sama seperti menu
 // Canvasing). Tiap kartu = satu katalog publik; "Detail" dan "QR Code"
 // membuka/meng-encode link publik (tanpa login) ke PDF A4-nya, lihat
 // app/online-catalog/pdf/route.ts. QR memakai gaya yang sama dengan menu QR Code
 // (qrcode.react, level H, logo Torch di tengah, download PNG).
 const TORCH_LOGO_URL = "https://i.ibb.co.com/dJBmqq1S/TORCH-LOGOS.png";
-
-interface CatalogEntry {
-  key: string;
-  name: string;
-  description: string;
-  path: string;
-  static?: boolean; // desain jadi (bukan dari sheet) — tanpa tombol Refresh
-}
-
-const CATALOGS: CatalogEntry[] = [
-  {
-    key: "online",
-    name: "Online Catalog",
-    description: "Katalog A4: Backpack, Sling Bag, Waist Bag, Travel Pouch, Accessories — hanya produk yang ready.",
-    path: "/online-catalog",
-  },
-  {
-    key: "clearance",
-    name: "Clearance Catalog",
-    description: "Katalog A4 produk clearance dengan pilihan warna — hanya produk yang masih ada stock.",
-    path: "/clearance-catalog",
-  },
-  {
-    key: "jastiper",
-    name: "Jastiper Catalog",
-    description: "Katalog web untuk jastiper: pilihan warna (SOLD OUT bila habis) dan galeri foto detail — hanya produk yang ready; bisa disimpan jadi PDF.",
-    path: "/jastiper-catalog",
-  },
-  {
-    key: "revo",
-    name: "Revo Catalog",
-    description: "Katalog web bazaar IHLS Revo Mall Bekasi (25 Nov – 6 Des 2026): kartu 3 × 3 per halaman dengan warna, harga normal, harga coret, dan diskon. Dari sheet revo_catalog — tanpa refresh harian, klik Refresh setelah sheet diubah.",
-    path: "/revo-catalog",
-  },
-  {
-    key: "shipper",
-    name: "Shipper Catalog",
-    description: "Katalog web untuk shipper: sama seperti Jastiper, tetapi diurutkan dari harga termurah dengan pembatas rentang harga. Dari sheet shipper_catalog — refresh harian.",
-    path: "/shipper-catalog",
-  },
-  {
-    key: "gundam",
-    name: "Gundam Catalog",
-    description: "Katalog A4 landscape Torch × Mobile Suit Gundam — cover, daftar isi, satu halaman per produk, halaman stiker.",
-    path: "/gundam-catalog",
-    static: true,
-  },
-  {
-    key: "women",
-    name: "Women Collection Catalog",
-    description: "Katalog A4 landscape Women Collection — sling bag, clutch, tote, pouch; satu halaman per produk dengan pilihan warna.",
-    path: "/women-catalog",
-    static: true,
-  },
-];
 
 export default function CatalogPage() {
   const router = useRouter();
@@ -184,6 +130,13 @@ export default function CatalogPage() {
 
   if (!user) return null;
 
+  const refreshLabel = (entry: CatalogEntry) => {
+    const at = meta[entry.key]?.updated_at;
+    const last = at ? new Date(at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const mode = entry.manual ? "Refresh manual" : "Otomatis harian";
+    return last ? `${mode} · ${last}` : mode;
+  };
+
   return (
     <div className="flex-1 overflow-auto page-bg">
       <div className="mx-auto max-w-7xl p-4">
@@ -198,46 +151,19 @@ export default function CatalogPage() {
         </div>
 
         {(notice || progress) && <p className="mb-3 rounded-xl bg-gray-100 px-4 py-2 text-xs text-gray-700">{progress || notice}</p>}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {CATALOGS.map((entry) => (
-            <GlassCard key={entry.key} padding="md" className="glass-card-elevated flex flex-col gap-3">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-purple-50">
-                  <BookOpen className="h-5 w-5 text-purple-600" strokeWidth={2.25} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-gray-900">{entry.name}</p>
-                  <p className="mt-0.5 text-[11px] text-gray-500">{entry.description}</p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  icon={ExternalLink}
-                  className="flex-1"
-                  onClick={() => window.open(publicLink(entry), "_blank", "noopener,noreferrer")}
-                >
-                  Detail
-                </Button>
-                <Button variant="outline" size="sm" icon={QrCode} className="flex-1" onClick={() => setQrEntry(entry)}>
-                  QR Code
-                </Button>
-              </div>
-              {user?.user_setting && !entry.static && (
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] text-gray-400">
-                    Diperbarui otomatis tiap hari
-                    {meta[entry.key]?.updated_at
-                      ? ` · terakhir ${new Date(meta[entry.key].updated_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`
-                      : ""}
-                  </p>
-                  <Button variant="outline" size="sm" icon={RefreshCw} loading={refreshing === entry.key} onClick={() => refreshCatalog(entry)}>
-                    Refresh
-                  </Button>
-                </div>
-              )}
-            </GlassCard>
+            <CatalogCard
+              key={entry.key}
+              name={entry.name}
+              tag={entry.tag}
+              icon={entry.icon}
+              gradient={entry.gradient}
+              onOpen={() => window.open(publicLink(entry), "_blank", "noopener,noreferrer")}
+              onQr={() => setQrEntry(entry)}
+              link={publicLink(entry)}
+              refresh={user?.user_setting && !entry.static ? { label: refreshLabel(entry), loading: refreshing === entry.key, onClick: () => refreshCatalog(entry) } : undefined}
+            />
           ))}
         </div>
       </div>
