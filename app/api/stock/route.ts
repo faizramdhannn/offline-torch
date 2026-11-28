@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, withCache } from '@/lib/sheets';
 import { sessionUser } from '@/lib/authz';
 import { jsonWithEtag } from '@/lib/etag';
-import { sql } from '@/lib/neon';
+import { getUsersData } from '@/lib/users';
 import { isStoreScoped, scopeStockRows } from '@/lib/stockScope';
 
 // Hanya sheet stok yang memang dipakai klien (sebelumnya nama sheet apa pun bisa dibaca).
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
       if (scoped) {
         // Daftar akun store/merchant jarang berubah → cache 5 menit (bukan query Neon tiap request).
         const accounts = await withCache('stock_scope_accounts', 300_000, async () =>
-          (await sql`SELECT name, user_name FROM app_users WHERE role IN ('store','merchant')`) as { name: string; user_name: string }[]);
+          (await getUsersData()).filter((u) => u.role === 'store' || u.role === 'merchant')); // ikut cadangan sheet bila Neon mati
         rows = scopeStockRows(rows, accounts);
       }
       if (hideHpp || hideHpt) {
