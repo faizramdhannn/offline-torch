@@ -14,6 +14,7 @@ export function toClientUser(user: UserRow) {
     is_super_admin: user.role === "super_admin",
   };
   for (const k of PERMISSION_KEYS) out[k] = user[k] === "TRUE";
+  out.db_fallback = user.db_fallback === "TRUE"; // mode cadangan (Neon mati): gate profil dilewati
   // Store Monitor: izin sendiri, tetapi pemegang akses Settings & Super Admin otomatis boleh (kompatibel dengan sebelumnya).
   out.store_monitor = user.store_monitor === "TRUE" || user.user_setting === "TRUE" || user.role === "super_admin";
   // Super Admin selalu approver Invoice (server: invoiceFlow/actorOf), jadi UI pun menampilkannya.

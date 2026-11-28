@@ -49,7 +49,8 @@ function MainLayoutInner({ children }: { children: React.ReactNode }) {
   // Profil belum lengkap → wajib dilengkapi dulu (halaman lain diarahkan ke /profile).
   // Data lama di browser yang belum punya field profil (undefined) menunggu penyegaran dari server.
   const profileKnown = !!user && user.role !== undefined && user.email !== undefined;
-  const profileIncomplete = profileKnown && !isProfileComplete(user);
+  // Mode cadangan (Neon mati): profil dari sheet tidak lengkap & tidak bisa disimpan → jangan dipaksa.
+  const profileIncomplete = profileKnown && !(user as any).db_fallback && !isProfileComplete(user);
   useEffect(() => {
     if (mounted && profileIncomplete && pathname !== "/profile") {
       // Redirect keras: banyak halaman memanggil router.replace sendiri saat mount (sinkron filter ke URL)

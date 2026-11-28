@@ -1,4 +1,5 @@
 import { sql, ensureOnce } from "./neon";
+import { dbMarkedDown, isDbUnavailable, markDbDown, sheetUsers } from "./usersFallback";
 
 // Kolom permission di sheet `users` (urutan = header sheet). Nilainya disimpan
 // sebagai 'TRUE'/'FALSE' supaya semua pemanggil lama (u.stock === 'TRUE') tetap jalan.
@@ -110,17 +111,42 @@ function toUser(r: any): UserRow {
   return out;
 }
 
+// Baca user dari Neon; bila Neon tidak bisa melayani (kuota habis/terputus) pakai sheet `users` (lib/usersFallback.ts).
+// Hanya untuk BACA — semua penulisan tetap ke Neon.
+async function withSheetFallback<T>(fromDb: () => Promise<T>, fromSheet: () => Promise<T>): Promise<T> {
+  if (!dbMarkedDown()) {
+    try {
+      return await fromDb();
+    } catch (e) {
+      if (!isDbUnavailable(e)) throw e;
+      console.error("Neon tidak tersedia, memakai sheet users:", (e as Error).message);
+      markDbDown();
+    }
+  }
+  return fromSheet();
+}
+
 // Pengganti getSheetData("users"): bentuk baris sama (permission 'TRUE'/'FALSE').
 export async function getUsersData(): Promise<UserRow[]> {
-  await ensureUsersSchema();
-  const rows = await sql`SELECT * FROM app_users ORDER BY created_at ASC, id ASC`;
-  return rows.map(toUser);
+  return withSheetFallback(
+    async () => {
+      await ensureUsersSchema();
+      const rows = await sql`SELECT * FROM app_users ORDER BY created_at ASC, id ASC`;
+      return rows.map(toUser);
+    },
+    async () => (await sheetUsers(PERMISSION_KEYS)) as UserRow[],
+  );
 }
 
 export async function getUserByUserName(userName: string): Promise<UserRow | null> {
-  await ensureUsersSchema();
-  const rows = await sql`SELECT * FROM app_users WHERE user_name = ${userName} LIMIT 1`;
-  return rows[0] ? toUser(rows[0]) : null;
+  return withSheetFallback(
+    async () => {
+      await ensureUsersSchema();
+      const rows = await sql`SELECT * FROM app_users WHERE user_name = ${userName} LIMIT 1`;
+      return rows[0] ? toUser(rows[0]) : null;
+    },
+    async () => ((await sheetUsers(PERMISSION_KEYS)) as UserRow[]).find((u) => u.user_name === userName) ?? null,
+  );
 }
 
 export async function updateUserPermissions(id: string, changes: Record<string, boolean>): Promise<boolean> {

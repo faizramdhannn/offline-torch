@@ -73,3 +73,7 @@ Angka merah di sidebar (pending) dihitung `lib/pendingCounts.ts` dan ikut `/api/
 
 ## File bersama yang sering disentuh
 `lib/authz.ts` (aturan akses), `lib/users.ts` (izin & user), `lib/permGroups.ts` (UI kolom izin), `components/Sidebar.tsx` (menu), `app/(main)/layout.tsx` (gate & hook perangkat), `app/globals.css` (tema, tabel→kartu), `types/index.ts` (tipe domain).
+
+## Mode cadangan bila Neon mati
+
+Bila Neon menolak (kuota habis/HTTP 402, 429, 5xx, atau tidak terjangkau), data user dibaca dari sheet `users` (`lib/usersFallback.ts`, dipakai `getUserByUserName`/`getUsersData`); Neon dicoba lagi tiap 60 detik sehingga pulih sendiri. Hanya baca: ubah password/profil/izin, invoice, Store Monitor, activity log, pengumuman, dan katalog web tetap butuh Neon. Pembatas percobaan login pindah ke memori server, dan gate profil dilewati. Data sheet bisa tertinggal: kolom opsional `role` dan `active` (FALSE = ditolak).
