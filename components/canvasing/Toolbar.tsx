@@ -12,6 +12,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { RESULT_STATUS_OPTIONS, StatusFilterPill } from "./DomainBadges";
+import { StatusHelp } from "./StatusHelp";
 import { useSearchShortcut } from "@/hooks/useSearchShortcut";
 import { SearchShortcutHint } from "@/components/shared/SearchShortcutHint";
 
@@ -124,6 +125,7 @@ export function Toolbar({
               onClick={() => toggleStatus(status)}
             />
           ))}
+          <StatusHelp />
         </div>
       </div>
 

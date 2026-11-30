@@ -24,6 +24,17 @@ export const RESULT_STATUS_OPTIONS = [
   "Cancel",
 ] as const;
 
+// Pengertian tiap status (tampil di jendela keterangan & form entri). `when` = kapan status itu dipilih.
+export const STATUS_INFO: Record<(typeof RESULT_STATUS_OPTIONS)[number], { meaning: string; when: string }> = {
+  Interested:           { meaning: "Calon pelanggan tertarik dengan produk atau penawaran.", when: "Respons positif saat dikunjungi, tetapi belum ada dokumen yang dikirim." },
+  "Document Submitted": { meaning: "Penawaran, proposal, atau katalog sudah diserahkan.", when: "Dokumen sudah diterima calon pelanggan dan sedang dipelajari." },
+  "Waiting Approval":   { meaning: "Menunggu keputusan dari calon pelanggan.", when: "Pengajuan sedang diproses atasan, bagian pembelian, atau pemilik." },
+  "Follow Up":          { meaning: "Perlu dihubungi atau dikunjungi lagi.", when: "Belum ada keputusan, atau PIC belum bisa ditemui. Tulis rencana tindak lanjut di Notes." },
+  Deal:                 { meaning: "Sepakat: berhasil menjadi order atau kerja sama.", when: "Calon pelanggan sudah setuju membeli atau bekerja sama." },
+  Reject:               { meaning: "Ditolak oleh calon pelanggan.", when: "Calon pelanggan menyatakan tidak berminat atau tidak setuju. Tulis alasannya di Notes." },
+  Cancel:               { meaning: "Dibatalkan, prospek tidak dilanjutkan.", when: "Proses yang sudah berjalan dihentikan, misalnya acara batal atau pesanan diurungkan." },
+};
+
 // ── StatusBadge ──────────────────────────────────────────────────────────────
 
 /**
@@ -82,33 +93,35 @@ export function StatusFilterPill({
 // ── StatusSelectButton ────────────────────────────────────────────────────────
 
 /**
- * Button-style status selector for use inside the Add/Edit form.
+ * Pilihan status di form Add/Edit: kartu berisi nama status + pengertiannya.
  */
 export function StatusSelectButton({
   status,
   selected,
   onClick,
 }: {
-  status: string;
+  status: (typeof RESULT_STATUS_OPTIONS)[number];
   selected: boolean;
   onClick: () => void;
 }) {
   const meta = STATUS_META[status];
+  const info = STATUS_INFO[status];
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={selected}
       className={cn(
-        "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors",
-        selected
-          ? meta?.badge
-          : "bg-white text-gray-500 ring-gray-200 hover:bg-gray-50"
+        "flex flex-col items-start gap-1 rounded-xl px-3 py-2 text-left ring-1 ring-inset transition-colors",
+        selected ? meta.badge : "bg-white text-gray-500 ring-gray-200 hover:bg-gray-50"
       )}
     >
-      {selected && meta && (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
         <span className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
-      )}
-      {status}
+        {status}
+      </span>
+      <span className="text-[11px] font-medium leading-snug text-gray-700">{info.meaning}</span>
+      <span className="text-[10px] leading-snug text-gray-500">{info.when}</span>
     </button>
   );
 }
