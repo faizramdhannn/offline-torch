@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
-import { jakartaDateKeyFromCreatedAt } from '@/lib/dailyJobDate';
+import { dateRange, orderDateKey } from '@/lib/affiliateDate';
 
 // Endpoint PUBLIK, TIDAK ADA auth/session check — sengaja terbuka supaya
 // siapa saja bisa lihat report performa Affiliate dari app/affiliate-report/page.tsx
-// (halaman publik, di luar (main) route group), dengan filter store (semua/salah satu).
+// (halaman publik, di luar (main) route group), dengan filter store (semua/salah satu) dan rentang tanggal
+// order (?from=YYYY-MM-DD&to=YYYY-MM-DD, inklusif, boleh salah satu saja).
 //
 // JANGAN tambahkan auth check di sini — ini disengaja.
 
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const store = (searchParams.get('store') || 'all').trim();
 
+    const range = dateRange(searchParams.get('from'), searchParams.get('to'));
+
     const [allOrders, masterAffiliate, storeListRaw] = await Promise.all([
       getSheetData('order_log_affiliate'),
       getSheetData('master_affiliate'),
@@ -54,7 +57,7 @@ export async function GET(request: NextRequest) {
       .filter(Boolean);
 
     const filtered = (allOrders as any[]).filter(
-      (o) => store === 'all' || (o.store_name || '') === store
+      (o) => (store === 'all' || (o.store_name || '') === store) && range.includes(orderDateKey(o))
     );
 
     let totalValue = 0;
@@ -87,7 +90,7 @@ export async function GET(request: NextRequest) {
       byAffiliateCode[code].value += value;
       byAffiliateCode[code].commission += commission;
 
-      const dayKey = jakartaDateKeyFromCreatedAt(o.created_at) || o.order_date || 'Unknown';
+      const dayKey = orderDateKey(o) || 'Unknown';
       if (!byDay[dayKey]) byDay[dayKey] = { orders: 0, commission: 0 };
       byDay[dayKey].orders += 1;
       byDay[dayKey].commission += commission;
@@ -132,10 +135,10 @@ export async function GET(request: NextRequest) {
     }
     affiliateList.sort((a, b) => b.commission - a.commission || a.affiliate_name.localeCompare(b.affiliate_name, 'id'));
 
-    const chartTrend = Object.entries(byDay)
+    const trend = Object.entries(byDay)
       .sort((a, b) => (a[0] > b[0] ? 1 : -1))
-      .map(([date, v]) => ({ date, ...v }))
-      .slice(-30);
+      .map(([date, v]) => ({ date, ...v }));
+    const chartTrend = range.active ? trend : trend.slice(-30); // tanpa filter: 30 hari terakhir yang ada order
 
     const list = [...filtered]
       .map((o) => ({

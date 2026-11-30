@@ -57,7 +57,7 @@ Angka merah di sidebar (pending) dihitung `lib/pendingCounts.ts` dan ikut `/api/
 ### Grup Customer
 | Menu | Path | Izin | API | Data |
 |---|---|---|---|---|
-| Affiliate | `/affiliate` | `affiliate_view` | `affiliate/{master,orders}`, `qr-code` | sheet: `master_affiliate`, `order_log_affiliate` |
+| Affiliate | `/affiliate` | `affiliate_view` | `affiliate/{master,orders}`, `qr-code` | sheet: `master_affiliate`, `order_log_affiliate`; report publik `/affiliate-report` punya filter store + rentang tanggal order (`?from&to`, `lib/affiliateDate.ts`) |
 | Customer Segmentation | `/customer` | `customer` | `customer`, `customer/{badges,detail,export,import,followup-message}` | neon: `customer_crm`, `customer_badges`, `customer_wa_followups`, `shopify_orders` |
 | Jastiper | `/jastiper` | `jastiper` | `jastiper`, `jastiper/import` | neon: `jastiper_master` |
 

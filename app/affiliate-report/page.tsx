@@ -57,29 +57,39 @@ function formatCompact(value: number) {
 
 export default function AffiliateReportPublicPage() {
   const [store, setStore] = useState("all");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [data, setData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchReport = async (selectedStore: string) => {
+  useEffect(() => {
+    const ctrl = new AbortController(); // filter diganti cepat → balasan lama diabaikan
     setLoading(true);
     setError("");
-    try {
-      const res = await fetch(`/api/affiliate/report-public?store=${encodeURIComponent(selectedStore)}`);
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error || "Gagal memuat report");
-      setData(result);
-    } catch (err: any) {
-      setError(err.message || "Terjadi kesalahan");
-    } finally {
-      setLoading(false);
-    }
-  };
+    const q = new URLSearchParams({ store });
+    if (from) q.set("from", from);
+    if (to) q.set("to", to);
+    fetch(`/api/affiliate/report-public?${q}`, { signal: ctrl.signal })
+      .then(async (res) => {
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || "Gagal memuat report");
+        setData(result);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (ctrl.signal.aborted) return;
+        setError(err.message || "Terjadi kesalahan");
+        setLoading(false);
+      });
+    return () => ctrl.abort();
+  }, [store, from, to]);
 
-  useEffect(() => {
-    fetchReport(store);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store]);
+  const thisMonth = () => {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+    setFrom(`${today.slice(0, 8)}01`);
+    setTo(today);
+  };
 
   // Jumlah affiliate per toko — dihitung di client dari affiliate_list
   // (satu baris = satu affiliate), bukan dari API, karena backend belum
@@ -143,6 +153,17 @@ export default function AffiliateReportPublicPage() {
         .ar-title { font-family: 'Fraunces', Georgia, serif; font-size: 1.65rem; font-weight: 600; color: var(--ar-ink); letter-spacing: -0.01em; }
         .ar-select { padding: 0.55rem 0.9rem; background: #ffffff; border: 1.5px solid var(--ar-line); border-radius: 9px; font-size: 0.85rem; color: var(--ar-ink); outline: none; font-family: inherit; }
         .ar-select:focus { border-color: var(--ar-accent); }
+        .ar-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; }
+        .ar-date { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ar-ink-faint); }
+        .ar-date input { min-height: 2.5rem; }
+        .ar-btn, .ar-store { min-height: 2.5rem; }
+        .ar-btn { cursor: pointer; font-weight: 600; }
+        .ar-btn:hover { border-color: var(--ar-accent); }
+        @media (max-width: 560px) {
+          .ar-filters { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+          .ar-date input { width: 100%; min-width: 0; }
+          .ar-store { grid-column: 1 / -1; }
+        }
         .ar-error { font-size: 0.8rem; color: #b91c1c; font-weight: 500; padding: 0.65rem 0.85rem; margin-bottom: 1rem; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; }
         .ar-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--ar-line); border: 1px solid var(--ar-line); border-radius: 12px; overflow: hidden; margin-bottom: 1.5rem; box-shadow: var(--ar-shadow); }
         .ar-stat { background: #ffffff; padding: 1.1rem 1.25rem; }
@@ -181,7 +202,16 @@ export default function AffiliateReportPublicPage() {
 
           <div className="ar-toolbar">
             <div className="ar-title">Performa Affiliate</div>
-            <select className="ar-select" value={store} onChange={(e) => setStore(e.target.value)}>
+            <div className="ar-filters">
+            <label className="ar-date">Dari
+              <input type="date" className="ar-select" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label className="ar-date">Sampai
+              <input type="date" className="ar-select" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+            </label>
+            <button type="button" className="ar-select ar-btn" onClick={thisMonth}>Bulan ini</button>
+            {(from || to) && <button type="button" className="ar-select ar-btn" onClick={() => { setFrom(""); setTo(""); }}>Semua tanggal</button>}
+            <select className="ar-select ar-store" aria-label="Pilih store" value={store} onChange={(e) => setStore(e.target.value)}>
               <option value="all">Semua Store</option>
               {data?.stores.map((s) => (
                 <option key={s} value={s}>
@@ -189,6 +219,7 @@ export default function AffiliateReportPublicPage() {
                 </option>
               ))}
             </select>
+            </div>
           </div>
 
           {error && <div className="ar-error">{error}</div>}
@@ -349,8 +380,8 @@ export default function AffiliateReportPublicPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.affiliate_list.map((a) => (
-                        <tr key={a.affiliate_code}>
+                      {data.affiliate_list.map((a, i) => (
+                        <tr key={`${a.affiliate_code}-${i}`}>
                           <td>{a.affiliate_name}</td>
                           <td>{a.affiliate_store || "-"}</td>
                           <td>{a.affiliate_job || "-"}</td>
