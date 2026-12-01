@@ -14,14 +14,16 @@ import { generateCatalogBuffer } from "../lib/onlineCatalogPdf";
 import { getCatalogMeta } from "../lib/catalogVersion";
 import { JASTIPER_KEY, loadJastiperCatalog } from "../lib/jastiperCatalog";
 import { SHIPPER_KEY, loadShipperCatalog } from "../lib/shipperCatalog";
+import { BULK_KEY, loadBulkCatalog } from "../lib/bulkCatalog";
 
 async function main() {
   const dry = process.env.DRY_RUN === "1";
-  const only = process.argv[2]; // opsional: "online" | "clearance" | "jastiper" | "shipper"
+  const only = process.argv[2]; // opsional: "online" | "clearance" | "jastiper" | "shipper" | "bulk"
   const keys = Object.keys(CATALOG_CONFIGS).filter((k) => !only || k === only);
   const withJastiper = !only || only === JASTIPER_KEY;
   const withShipper = !only || only === SHIPPER_KEY;
-  if (keys.length === 0 && !withJastiper && !withShipper) throw new Error(`Katalog tidak dikenal: ${only}`);
+  const withBulk = !only || only === BULK_KEY;
+  if (keys.length === 0 && !withJastiper && !withShipper && !withBulk) throw new Error(`Katalog tidak dikenal: ${only}`);
 
   // Jadwal kedua di hari yang sama tidak perlu membuat ulang bila yang pertama baru sukses
   // (hanya untuk run terjadwal; run manual / dry run selalu jalan).
@@ -64,8 +66,8 @@ async function main() {
     }
   }
 
-  // Katalog Jastiper & Shipper: hanya JSON kecil (tanpa PDF / tanpa unduh gambar) — foto diambil pengunjung langsung dari CDN Shopify.
-  for (const [key, load, on] of [[JASTIPER_KEY, loadJastiperCatalog, withJastiper], [SHIPPER_KEY, loadShipperCatalog, withShipper]] as const) {
+  // Katalog Jastiper, Shipper & Bulk: hanya JSON kecil (tanpa PDF / tanpa unduh gambar) — foto diambil pengunjung langsung dari CDN Shopify.
+  for (const [key, load, on] of [[JASTIPER_KEY, loadJastiperCatalog, withJastiper], [SHIPPER_KEY, loadShipperCatalog, withShipper], [BULK_KEY, loadBulkCatalog, withBulk]] as const) {
     if (!on) continue;
     const t0 = Date.now();
     try {

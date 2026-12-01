@@ -1,4 +1,4 @@
-import { Bot, Flower2, Globe, Percent, Plane, Store, Truck, type LucideIcon } from "lucide-react";
+import { Bot, Flower2, Globe, Package, Percent, Plane, Store, Truck, type LucideIcon } from "lucide-react";
 
 // Daftar katalog publik yang tampil di menu Catalog.
 export interface CatalogEntry {
@@ -18,6 +18,7 @@ export const CATALOGS: CatalogEntry[] = [
   { key: "jastiper", name: "Jastiper Catalog", path: "/jastiper-catalog", tag: "Web", icon: Plane, gradient: ["#1d4ed8", "#38bdf8"] },
   { key: "revo", name: "Revo Catalog", path: "/revo-catalog", tag: "Bazaar", icon: Store, gradient: ["#6d28d9", "#a855f7"], manual: true },
   { key: "shipper", name: "Shipper Catalog", path: "/shipper-catalog", tag: "Web", icon: Truck, gradient: ["#047857", "#84cc16"] },
+  { key: "bulk", name: "Bulk Catalog", path: "/bulk-catalog", tag: "Web", icon: Package, gradient: ["#92400e", "#d97706"] },
   { key: "gundam", name: "Gundam Catalog", path: "/gundam-catalog", tag: "Landscape", icon: Bot, gradient: ["#111827", "#dc2626"], static: true },
   { key: "women", name: "Women Collection", path: "/women-catalog", tag: "Landscape", icon: Flower2, gradient: ["#be185d", "#fb7185"], static: true },
 ];

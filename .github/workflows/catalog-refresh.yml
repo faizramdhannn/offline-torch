@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       catalog:
-        description: "Kosongkan untuk semua, atau isi: online / clearance / jastiper / shipper"
+        description: "Kosongkan untuk semua, atau isi: online / clearance / jastiper / shipper / bulk"
         required: false
         default: ""
 

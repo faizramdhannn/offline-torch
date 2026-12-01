@@ -85,6 +85,7 @@ const SPREADSHEET_MAP: Record<string, string> = {
   jastiper_catalog: process.env.SPREADSHEET_CATALOG || "",
   revo_catalog: process.env.SPREADSHEET_CATALOG || "",
   shipper_catalog: process.env.SPREADSHEET_CATALOG || "",
+  bulk_catalog: process.env.SPREADSHEET_CATALOG || "",
   // ✅ Step ERP — satu spreadsheet, satu tab per type (lihat lib/stepErpConfig.ts)
   material_request_store: process.env.SPREADSHEET_STEP_ERP || "",
   stock_entry_store: process.env.SPREADSHEET_STEP_ERP || "",
@@ -123,6 +124,7 @@ const SHEET_RANGE: Record<string, string> = {
   jastiper_catalog: "A1:P", // sku, item_name, display_name, tier_product, collection_product, artikel, warna, kategori, harga_normal, diskon, harga_tampil, foto_utama, semua_foto, stok, habis, product_tampil
   revo_catalog: "A1:P", // sama dengan jastiper_catalog
   shipper_catalog: "A1:P", // sama dengan jastiper_catalog
+  bulk_catalog: "A1:P", // sama dengan jastiper_catalog
   result_stock: "A1:M",       // ~36 kolom — sheet stok besar, batasi (L = tier_product, M = tier_phase)
   pca_stock: "A1:M",           // ~26 kolom (L = tier_product, M = tier_phase)
   erp_stock_balance: "A1:P",

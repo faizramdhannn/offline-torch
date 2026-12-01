@@ -31,7 +31,7 @@ export default function CatalogPage() {
   useEffect(() => { loadMeta(); }, []);
 
   const [progress, setProgress] = useState("");
-  const JSON_CATALOGS = ["jastiper", "revo", "shipper"]; // katalog web (JSON), tanpa PDF
+  const JSON_CATALOGS = ["jastiper", "revo", "shipper", "bulk"]; // katalog web (JSON), tanpa PDF
   const refreshCatalog = async (entry: CatalogEntry) => {
     if (!user) return;
     setRefreshing(entry.key);

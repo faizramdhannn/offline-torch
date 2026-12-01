@@ -44,9 +44,12 @@ export function buildShipperCatalog(rows: any[], now: Date = new Date()): Jastip
 }
 
 // null = tidak ada produk (sheet kosong/gagal terbaca) → jangan menimpa data yang sudah tayang.
-export async function loadShipperCatalog(): Promise<JastiperData | null> {
+// Dipakai juga Katalog Bulk (lib/bulkCatalog.ts): susunan sama, hanya beda sheet.
+export async function loadPriceCatalog(sheet: string): Promise<JastiperData | null> {
   const { getSheetData } = await import("./sheets");
-  let data = buildShipperCatalog((await getSheetData(SHIPPER_SHEET)) as any[]);
-  if (data.products.length === 0) data = buildShipperCatalog((await getSheetData(SHIPPER_SHEET, { skipCache: true })) as any[]);
+  let data = buildShipperCatalog((await getSheetData(sheet)) as any[]);
+  if (data.products.length === 0) data = buildShipperCatalog((await getSheetData(sheet, { skipCache: true })) as any[]);
   return data.products.length ? data : null;
 }
+
+export const loadShipperCatalog = () => loadPriceCatalog(SHIPPER_SHEET);

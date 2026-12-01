@@ -7,6 +7,7 @@ import { generateCatalogBuffer } from "@/lib/onlineCatalogPdf";
 import { JASTIPER_KEY, loadJastiperCatalog } from "@/lib/jastiperCatalog";
 import { isCatalogFresh } from "@/lib/catalogFresh";
 import { SHIPPER_KEY, loadShipperCatalog } from "@/lib/shipperCatalog";
+import { BULK_KEY, loadBulkCatalog } from "@/lib/bulkCatalog";
 import { publishCatalogJson } from "@/lib/catalogBlob";
 
 export const dynamic = "force-dynamic";
@@ -43,8 +44,8 @@ async function handleGET(request: NextRequest) {
       results[key] = e.message || "gagal";
     }
   }
-  // Katalog Jastiper & Shipper (JSON saja, ringan): aturan cadangan yang sama.
-  for (const [key, load] of [[JASTIPER_KEY, loadJastiperCatalog], [SHIPPER_KEY, loadShipperCatalog]] as const) {
+  // Katalog Jastiper, Shipper & Bulk (JSON saja, ringan): aturan cadangan yang sama.
+  for (const [key, load] of [[JASTIPER_KEY, loadJastiperCatalog], [SHIPPER_KEY, loadShipperCatalog], [BULK_KEY, loadBulkCatalog]] as const) {
   try {
     if (isCatalogFresh(meta[key])) results[key] = "dilewati (masih baru)";
     else if (!blobConfigured()) results[key] = "Blob belum terhubung";
