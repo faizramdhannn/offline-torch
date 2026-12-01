@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ActivityHistory } from "@/components/shared/ActivityHistory";
 import { CopyButton } from "@/components/request-tracking/DomainBadges";
+import { ErpLinkButton } from "@/components/shared/ErpLinkButton";
 import {
   DetailShell,
   DetailField,
@@ -134,7 +135,7 @@ export default function RequestStoreDetailPage() {
             item.delivery_note ? (
               <span className="inline-flex items-center gap-1">
                 {item.delivery_note}
-                <CopyButton text={item.delivery_note} id="detail-dn" copiedId={copiedId} onCopy={handleCopy} />
+                <ErpLinkButton type="delivery-note" value={item.delivery_note} />
               </span>
             ) : undefined
           }
@@ -145,7 +146,7 @@ export default function RequestStoreDetailPage() {
             item.sales_invoice ? (
               <span className="inline-flex items-center gap-1">
                 {item.sales_invoice}
-                <CopyButton text={item.sales_invoice} id="detail-inv" copiedId={copiedId} onCopy={handleCopy} />
+                <ErpLinkButton type="sales-invoice" value={item.sales_invoice} />
               </span>
             ) : undefined
           }

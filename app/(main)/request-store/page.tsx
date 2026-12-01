@@ -19,6 +19,7 @@ import { GlassCard } from "@/components/shared/GlassCard";
 import { FilterBar } from "@/components/shared/FilterBar";
 import { tableWrapClassGlass, theadClassGlass } from "@/components/shared/tableStyles";
 import { CopyButton } from "@/components/request-tracking/DomainBadges";
+import { ErpLinkButton } from "@/components/shared/ErpLinkButton";
 import { useSortableTable } from "@/hooks/useSortableTable";
 import { SortableTh } from "@/components/shared/SortableTh";
 
@@ -668,7 +669,7 @@ return (
                                   <span className="min-w-0 flex-1 truncate whitespace-nowrap" title={item.delivery_note}>
                                     {highlight(item.delivery_note)}
                                   </span>
-                                  <CopyButton text={item.delivery_note} id={`dn-${item.id}`} copiedId={copiedId} onCopy={handleCopy} />
+                                  <ErpLinkButton type="delivery-note" value={item.delivery_note} />
                                 </span>
                               ) : "-"}
                             </td>
@@ -678,7 +679,7 @@ return (
                                   <span className="min-w-0 flex-1 truncate whitespace-nowrap" title={item.sales_invoice}>
                                     {highlight(item.sales_invoice)}
                                   </span>
-                                  <CopyButton text={item.sales_invoice} id={`inv-${item.id}`} copiedId={copiedId} onCopy={handleCopy} />
+                                  <ErpLinkButton type="sales-invoice" value={item.sales_invoice} />
                                 </span>
                               ) : "-"}
                             </td>
