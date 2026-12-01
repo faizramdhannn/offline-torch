@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { parseIdDateTime } from '@/lib/idDate';
 import { NextRequest, NextResponse } from 'next/server';
@@ -23,7 +24,7 @@ function parseCreatedAt(str: string): number {
 // Menggabungkan notifikasi scope 'all' (custom broadcast dari admin) dengan
 // scope 'user' yang target_user-nya = userName, lalu tandai masing-masing
 // `read: boolean` berdasarkan sheet notification_reads (per-item, per-user).
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const userName = (searchParams.get('userName') || '').trim();
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
 // POST — dipakai HANYA oleh UI notifikasi custom (tombol "+" di dropdown bell,
 // hanya muncul untuk user dengan akses user_setting — enforcement di client,
 // sama seperti pola akses fitur lain di app ini). Selalu scope 'all'.
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const { title, message, createdBy } = body;
@@ -81,7 +82,7 @@ export async function POST(request: NextRequest) {
 
 // PUT — tandai SATU notifikasi sebagai sudah dibaca oleh SATU user.
 // Body: { id: notification_id, userName }
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const body = await request.json();
     const { id } = body;
@@ -102,3 +103,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to mark as read' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/notifications", handleGET);
+export const POST = timed("POST /api/notifications", handlePOST);
+export const PUT = timed("PUT /api/notifications", handlePUT);

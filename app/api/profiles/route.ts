@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserByUserName, getUsersData, adminUpdateUser, countSuperAdmins, createUser, userNameTaken } from "@/lib/users";
 import bcrypt from "bcryptjs";
@@ -14,7 +15,7 @@ async function requireSuperAdmin(request: NextRequest) {
   return u && u.role === "super_admin" ? u : null;
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const actor = await requireSuperAdmin(request);
   if (!actor) return NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
   const users = await getUsersData();
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
   );
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const body = await request.json();
     const actor = await requireSuperAdmin(request);
@@ -87,7 +88,7 @@ export async function PUT(request: NextRequest) {
 }
 
 // Super Admin: buat user baru langsung (tanpa lewat registrasi).
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const actor = await requireSuperAdmin(request);
     if (!actor) return NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
@@ -118,3 +119,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Gagal membuat user" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/profiles", handleGET);
+export const PUT = timed("PUT /api/profiles", handlePUT);
+export const POST = timed("POST /api/profiles", handlePOST);

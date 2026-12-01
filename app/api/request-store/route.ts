@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { windowOrOnly } from '@/lib/rowWindow';
 import { parseIdDateTime } from '@/lib/idDate';
@@ -7,7 +8,7 @@ import { getSheetData, appendSheetData, updateSheetRow, deleteSheetRows } from '
 import { uploadToGoogleDrive } from '@/lib/drive';
 import { notifyUser } from '@/lib/notifications';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const data = await getSheetData('request_store');
     const filtered = data.filter((row: any) => row.id);
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     // Support multipart/form-data (with image) or JSON (without image)
     const contentType = request.headers.get('content-type') || '';
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     // Support multipart/form-data (with image) or JSON
     const contentType = request.headers.get('content-type') || '';
@@ -215,7 +216,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -240,3 +241,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete request' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/request-store", handleGET);
+export const POST = timed("POST /api/request-store", handlePOST);
+export const PUT = timed("PUT /api/request-store", handlePUT);
+export const DELETE = timed("DELETE /api/request-store", handleDELETE);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { randomInt } from "crypto";
 import bcrypt from "bcryptjs";
@@ -12,7 +13,7 @@ const generate = () => Array.from({ length: 10 }, () => ALPHABET[randomInt(ALPHA
 
 // Super Admin: reset password user lain. Tanpa new_password → dibuatkan password acak
 // (dikembalikan SEKALI di respons). Semua sesi user itu dicabut.
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const actor = await sessionUser(request);
     if (!actor || actor.role !== "super_admin") {
@@ -35,3 +36,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Gagal reset password" }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/profiles/password", handlePOST);

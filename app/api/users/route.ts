@@ -1,9 +1,10 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { getUsersData, updateUserPermissions, PERMISSION_KEYS } from "@/lib/users";
 import { listRoles } from "@/lib/roles";
 import { audit } from "@/lib/audit";
 
-export async function GET() {
+async function handleGET() {
   try {
     const [users, roles] = await Promise.all([getUsersData(), listRoles()]);
     const roleMap = new Map(roles.map((r) => [r.key, r]));
@@ -26,7 +27,7 @@ export async function GET() {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const { id, permissions } = await request.json();
     const ok = await updateUserPermissions(String(id), permissions || {});
@@ -38,3 +39,6 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/users", handleGET);
+export const PUT = timed("PUT /api/users", handlePUT);

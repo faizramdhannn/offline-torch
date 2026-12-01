@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { createToken, realtimeConfigured } from "@/lib/ablyServer";
@@ -7,7 +8,7 @@ import { DEVICE_ID_RE, ensureDevicesSchema } from "@/lib/devices";
 export const dynamic = "force-dynamic";
 
 // Token Ably untuk perangkat/pemantau yang sedang login. clientId = deviceId (perangkat) atau monitor:<user>.
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const user = await sessionUser(request);
   if (!user) return NextResponse.json({ error: "Sesi tidak valid" }, { status: 401 });
   if (!realtimeConfigured()) return NextResponse.json({ error: "Realtime belum dikonfigurasi" }, { status: 503 });
@@ -27,3 +28,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Gagal membuat token", detail: String((e as Error).message || "").slice(0, 250) }, { status: 502 });
   }
 }
+
+export const GET = timed("GET /api/realtime/token", handleGET);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 
@@ -5,7 +6,7 @@ import { getSheetData } from '@/lib/sheets';
 // daripada error 500 yang menyebabkan frontend menghapus tampilan last update.
 let _lastKnownData: any[] | null = null;
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const data = await getSheetData('last_update');
     // Simpan hasil sukses untuk fallback berikutnya
@@ -22,3 +23,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json([]);
   }
 }
+
+export const GET = timed("GET /api/stock/last-update", handleGET);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { sessionUser } from "@/lib/authz";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 // Ringkasan untuk dashboard: perangkat, playlist, musik per toko, jadwal.
 // Status online/offline LIVE datang dari presence Ably; kolom online di sini hasil webhook (untuk riwayat/peringatan).
-export async function GET(_request: NextRequest) {
+async function handleGET(_request: NextRequest) {
   await ensureDevicesSchema();
   const [devices, playlists, music, schedule, prefs, hours] = await Promise.all([
     sql`
@@ -36,7 +37,7 @@ export async function GET(_request: NextRequest) {
 
 // Ubah nama perangkat dan/atau jadikan perangkat ini pemutar musik toko.
 // Pemutar selalu satu per toko: menyalakan satu perangkat otomatis mematikan yang lain (tidak pernah bunyi dobel).
-export async function PATCH(request: NextRequest) {
+async function handlePATCH(request: NextRequest) {
   const b = await request.json().catch(() => ({}));
   const id = String(b.device_id || "");
   if (!DEVICE_ID_RE.test(id)) return NextResponse.json({ error: "device_id tidak valid" }, { status: 400 });
@@ -66,7 +67,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 // Putuskan perangkat (hanya Super Admin): logout paksa perangkat itu saja, akun & perangkat lain tidak terpengaruh.
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   const me = await sessionUser(request);
   if (me?.role !== "super_admin") return NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
   const b = await request.json().catch(() => ({}));
@@ -102,3 +103,7 @@ export async function DELETE(request: NextRequest) {
   audit(request, "DELETE", "Perangkat diputuskan (logout paksa)", "device", id);
   return NextResponse.json({ ok: true });
 }
+
+export const GET = timed("GET /api/devices", handleGET);
+export const PATCH = timed("PATCH /api/devices", handlePATCH);
+export const DELETE = timed("DELETE /api/devices", handleDELETE);

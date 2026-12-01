@@ -1,7 +1,8 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { buildCanvasingDoc } from "@/components/canvasing/exportDocBuilder";
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { data, storeName } = await request.json();
 
@@ -26,3 +27,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = timed("POST /api/canvasing/export-doc", handlePOST);

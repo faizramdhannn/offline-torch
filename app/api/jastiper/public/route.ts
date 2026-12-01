@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql, ensureJastiperSchema } from "@/lib/neon";
 import { normalizePhone } from "@/lib/jastiper";
@@ -13,7 +14,7 @@ function formatRupiah(v: number) {
   return "Rp" + Math.round(v).toLocaleString("id-ID");
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     await ensureJastiperSchema();
     const body = await request.json();
@@ -81,3 +82,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Gagal mengambil data" }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/jastiper/public", handlePOST);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData, updateSheetRow, deleteSheetRows } from '@/lib/sheets';
 
@@ -35,7 +36,7 @@ async function findAffiliateByCode(code: string) {
   return master.find((r: any) => (r.affiliate_code || '').trim().toLowerCase() === trimmed) || null;
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const data = await getSheetData('order_log_affiliate');
     return NextResponse.json(data);
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const { affiliate_code, store_name, sales_order, order_date, value_order, commission_rate, note } = body;
@@ -86,7 +87,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const body = await request.json();
     const { uuid, affiliate_code, store_name, sales_order, order_date, value_order, commission_rate, reedem_status, note } = body;
@@ -134,7 +135,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const uuid = searchParams.get('uuid');
@@ -151,3 +152,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete affiliate order' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/affiliate/orders", handleGET);
+export const POST = timed("POST /api/affiliate/orders", handlePOST);
+export const PUT = timed("PUT /api/affiliate/orders", handlePUT);
+export const DELETE = timed("DELETE /api/affiliate/orders", handleDELETE);

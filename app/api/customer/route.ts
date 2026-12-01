@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName, sessionUser } from '@/lib/authz';
 import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from 'next/server';
@@ -65,7 +66,7 @@ const SORT_COLUMNS: Record<string, string> = {
 
 const TIER_KEYS = ['new_customer', 'potential_loyalist', 'champion'];
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     await ensureCustomerSchema();
 
@@ -478,7 +479,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     await ensureCustomerSchema();
 
@@ -545,3 +546,6 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to update customer data' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/customer", handleGET);
+export const PUT = timed("PUT /api/customer", handlePUT);

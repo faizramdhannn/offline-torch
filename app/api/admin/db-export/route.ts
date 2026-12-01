@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { getUsersData } from "@/lib/users";
 import { NextRequest, NextResponse } from "next/server";
 import { sql, ensureCustomerSchema, ensureJastiperSchema, ensureAnnouncementSchema } from "@/lib/neon";
@@ -122,7 +123,7 @@ function toCsv(rows: Record<string, unknown>[]): string {
   return lines.join("\n");
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     // ?list=1 → daftar tabel yang tersedia (JSON, tanpa data/auth) — dipakai
     // frontend Settings untuk merender daftar link, bukan untuk tarik data.
@@ -163,3 +164,5 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Failed to export table", { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/admin/db-export", handleGET);

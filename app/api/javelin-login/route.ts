@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, updateSheetRow, appendSheetData } from '@/lib/sheets';
@@ -5,7 +6,7 @@ import { getSheetData, updateSheetRow, appendSheetData } from '@/lib/sheets';
 const SHEET_NAME = 'system_config';
 
 // Get Javelin configuration status
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const data = await getSheetData(SHEET_NAME);
     
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
 }
 
 // Save credentials for future auto-refresh
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { username, password } = await request.json();
     const updatedBy = actorName(request);
@@ -97,3 +98,6 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/javelin-login", handleGET);
+export const POST = timed("POST /api/javelin-login", handlePOST);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { actorName, sessionUser } from '@/lib/authz';
 import { audit } from '@/lib/audit';
@@ -11,7 +12,7 @@ const ACTIONS: InvoiceAction[] = ['submit', 'recall', 'approve', 'reject', 'void
 
 // POST { invoice_id, action, note? } — perpindahan status dokumen. Izin & kepemilikan diperiksa di sini (invoiceFlow),
 // bukan di UI: tombol yang tidak boleh akan ditolak server walau dipanggil manual.
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const user = await sessionUser(request);
     if (!user) return NextResponse.json({ error: 'Sesi tidak valid' }, { status: 401 });
@@ -64,3 +65,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Gagal memproses aksi' }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/invoice/action", handlePOST);

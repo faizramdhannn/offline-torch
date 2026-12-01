@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { getUsersData } from '@/lib/users';
 import { NextRequest, NextResponse } from 'next/server';
 import { google } from '@/lib/google';
@@ -27,7 +28,7 @@ async function getMasterDropdownFromStore() {
   });
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const [dropdownData, usersData] = await Promise.all([
       getMasterDropdownFromStore(),
@@ -75,3 +76,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch dropdown data' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/master-dropdown", handleGET);

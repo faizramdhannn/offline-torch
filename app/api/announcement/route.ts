@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { sessionUser } from "@/lib/authz";
 import { NextRequest, NextResponse } from "next/server";
 import { sql, ensureAnnouncementSchema } from "@/lib/neon";
@@ -10,7 +11,7 @@ import { uploadToGoogleDrive } from "@/lib/drive";
 // existing di app ini (localStorage-based user object, bukan server session).
 const ANNOUNCEMENT_EDITOR_ID = "260917112001";
 
-export async function GET() {
+async function handleGET() {
   try {
     await ensureAnnouncementSchema();
     const rows = await sql`SELECT message, active, image_url, link_text, update_by, update_at FROM app_announcement WHERE id = 1`;
@@ -31,7 +32,7 @@ export async function GET() {
 
 // FormData (bukan JSON) karena gambarnya opsional dan bisa ikut di-upload
 // bersamaan dengan teks announcement dalam satu request.
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     await ensureAnnouncementSchema();
     const formData = await request.formData();
@@ -77,3 +78,6 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Gagal menyimpan announcement" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/announcement", handleGET);
+export const PUT = timed("PUT /api/announcement", handlePUT);

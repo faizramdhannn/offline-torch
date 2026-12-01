@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { updateSheetDataWithHeader, updateSheetRow } from '@/lib/sheets';
 
@@ -60,7 +61,7 @@ async function updateLastUpdate(sheetType: string, dateStr: string) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { sheetName, data } = await request.json();
 
@@ -105,3 +106,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = timed("POST /api/stock/import", handlePOST);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 // gambar sendiri diambil browser langsung dari CDN Shopify (tidak lewat Vercel).
 const MAX = 9;
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const sku = (new URL(request.url).searchParams.get('sku') || '').trim();
     if (!sku) return NextResponse.json({ images: [] });
@@ -29,3 +30,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ images: [] }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/stock/images", handleGET);

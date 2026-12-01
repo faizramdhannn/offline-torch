@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData, updateSheetDataWithHeader } from '@/lib/sheets';
 
@@ -48,7 +49,7 @@ function parseStoredDate(dateStr: string): Date | null {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const storeName = searchParams.get('store_name');
@@ -97,7 +98,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { rows } = await request.json();
     if (!rows || !Array.isArray(rows) || rows.length === 0) {
@@ -155,3 +156,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to import' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/attendance/report", handleGET);
+export const POST = timed("POST /api/attendance/report", handlePOST);

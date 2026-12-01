@@ -1,4 +1,5 @@
 // app/api/attendance/meta/route.ts
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 import { getActiveStoreNameSet, normalizeStoreName } from '@/lib/storeAddress';
@@ -36,7 +37,7 @@ async function filterActiveByStoreName(rows: any[]): Promise<any[]> {
   }
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || 'all';
@@ -92,3 +93,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch meta' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/attendance/meta", handleGET);

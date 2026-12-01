@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 import { dateRange, orderDateKey } from '@/lib/affiliateDate';
@@ -28,7 +29,7 @@ function toProperCase(v: string | undefined | null): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const store = (searchParams.get('store') || 'all').trim();
@@ -173,3 +174,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Gagal memuat report' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/affiliate/report-public", handleGET);

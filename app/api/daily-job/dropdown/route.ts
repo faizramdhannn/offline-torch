@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextResponse } from 'next/server';
 import { getDailyJobDropdowns } from '../lib/dropdown';
 
@@ -6,7 +7,7 @@ import { getDailyJobDropdowns } from '../lib/dropdown';
 // checklist_operational, checklist_closing } for the Daily Job checklist
 // form. The checklist_* lists drive which items render per category — add
 // or remove rows in master_dropdown to change them, no code change needed.
-export async function GET() {
+async function handleGET() {
   try {
     const data = await getDailyJobDropdowns();
     return NextResponse.json(data);
@@ -20,3 +21,5 @@ export async function GET() {
     }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/daily-job/dropdown", handleGET);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData } from '@/lib/sheets';
 
@@ -59,7 +60,7 @@ function toJakartaTimestamp(): string {
   });
 }
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   { params }: { params: Promise<{ uuid: string }> }
 ) {
@@ -112,3 +113,5 @@ export async function GET(
     return NextResponse.redirect(origin);
   }
 }
+
+export const GET = timed("GET /r/[uuid]", handleGET);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { NextRequest, NextResponse } from "next/server";
 import { getSheetData, appendSheetData, updateSheetRow, deleteSheetRows } from "@/lib/sheets";
@@ -18,7 +19,7 @@ function timestamp(): string {
 // GET /api/step-erp?type=material_request_store — list entries for one type
 // Optional: ?store=Torch+Lembong to filter by store (for non-all users)
 // Optional: ?all=true to get all types (returns flat array with type field)
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const url = new URL(request.url);
     const type = url.searchParams.get("type") || "";
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/step-erp — create a new entry (store + erp_number, all steps start unchecked)
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { type, store, erp_number } = await request.json();
     const created_by = actorName(request);
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
 }
 
 // PUT /api/step-erp — update an entry: store/erp_number and/or any subset of steps
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const { type, id, store, erp_number, steps } = await request.json();
     const updated_by = actorName(request);
@@ -152,7 +153,7 @@ export async function PUT(request: NextRequest) {
 }
 
 // DELETE /api/step-erp — remove an entry
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { type, id } = await request.json();
 
@@ -176,3 +177,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete entry" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/step-erp", handleGET);
+export const POST = timed("POST /api/step-erp", handlePOST);
+export const PUT = timed("PUT /api/step-erp", handlePUT);
+export const DELETE = timed("DELETE /api/step-erp", handleDELETE);

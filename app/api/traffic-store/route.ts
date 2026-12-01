@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { google } from '@/lib/google';
 import { withCache, invalidateCache } from '@/lib/sheets';
@@ -109,7 +110,7 @@ async function deleteTrafficRow(sheetName: string, rowIndex: number) {
 }
 
 // GET: fetch traffic_source data + master_traffic dropdowns
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || 'data';
@@ -187,7 +188,7 @@ function isValidPhoneNumber(v: string): boolean {
 // Sheet columns (S–Z, 8 cols — REVISI SURVEY):
 //   customer_segment | product_category | product_detail | reason_not_buy
 //   | budget_range | alt_purchase_channel | reason_buy | phone_number
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const {
@@ -268,7 +269,7 @@ export async function POST(request: NextRequest) {
 }
 
 // PUT: update existing traffic entry
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const body = await request.json();
     const {
@@ -352,7 +353,7 @@ export async function PUT(request: NextRequest) {
 }
 
 // DELETE: remove a traffic row entirely
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -370,3 +371,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete traffic entry' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/traffic-store", handleGET);
+export const POST = timed("POST /api/traffic-store", handlePOST);
+export const PUT = timed("PUT /api/traffic-store", handlePUT);
+export const DELETE = timed("DELETE /api/traffic-store", handleDELETE);

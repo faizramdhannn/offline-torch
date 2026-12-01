@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { audit } from "@/lib/audit";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 // Jam buka toko (per hari + hari libur) untuk satu atau beberapa toko. Dipakai peringatan "tablet offline"
 // dan (opsional) musik otomatis mengikuti jam buka. Izin: store_monitor / user_setting (proxy).
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   const b = await request.json().catch(() => ({}));
   const users: string[] = (Array.isArray(b.user_names) ? b.user_names : []).slice(0, 100).map((x: unknown) => String(x).slice(0, 80));
   if (!users.length) return NextResponse.json({ error: "Toko kosong" }, { status: 400 });
@@ -35,3 +36,5 @@ export async function PUT(request: NextRequest) {
   audit(request, "PUT", `Jam buka diubah untuk ${users.length} toko`, "music");
   return NextResponse.json({ ok: true });
 }
+
+export const PUT = timed("PUT /api/music/hours", handlePUT);

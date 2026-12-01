@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { jsonWithEtag } from '@/lib/etag';
 import { NextRequest, NextResponse } from 'next/server';
 import { google } from '@/lib/google';
@@ -56,7 +57,7 @@ async function safeGetSheet(sheetName: string): Promise<Record<string, any>[]> {
   }
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || 'all';
@@ -107,3 +108,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/sales", handleGET);

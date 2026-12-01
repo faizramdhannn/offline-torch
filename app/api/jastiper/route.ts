@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from "next/server";
@@ -43,7 +44,7 @@ function formatRupiah(v: number) {
   return "Rp" + Math.round(v).toLocaleString("id-ID");
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     await ensureJastiperSchema();
 
@@ -145,7 +146,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     await ensureJastiperSchema();
     const body = await request.json();
@@ -219,7 +220,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     await ensureJastiperSchema();
     const body = await request.json();
@@ -293,7 +294,7 @@ export async function PUT(request: NextRequest) {
 // Update cepat kolom Notes langsung dari tabel (tanpa buka modal edit penuh)
 // — dipakai staff untuk catat alasan singkat, mis. kenapa respond-nya jadi
 // Canceled, tanpa perlu isi ulang semua field lain.
-export async function PATCH(request: NextRequest) {
+async function handlePATCH(request: NextRequest) {
   try {
     await ensureJastiperSchema();
     const body = await request.json();
@@ -319,3 +320,8 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Gagal update notes" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/jastiper", handleGET);
+export const POST = timed("POST /api/jastiper", handlePOST);
+export const PUT = timed("PUT /api/jastiper", handlePUT);
+export const PATCH = timed("PATCH /api/jastiper", handlePATCH);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { ensureUsersSchema } from "@/lib/users";
@@ -29,7 +30,7 @@ async function sheetDirectory(request: NextRequest) {
   return jsonWithEtag(request, data);
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     if (dbMarkedDown()) return await sheetDirectory(request);
     await ensureUsersSchema();
@@ -79,3 +80,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Gagal memuat direktori store" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/store-directory", handleGET);

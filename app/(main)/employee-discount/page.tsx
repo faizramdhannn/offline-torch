@@ -365,7 +365,7 @@ export default function EmployeeDiscountPage() {
     fetchMasterItems();
     fetchDropdowns();
     fetchTaftOptions();
-    return visiblePoll(fetchData, 120_000);
+    return visiblePoll(fetchData, 300_000);
   }, [user]);
 
   useEffect(() => {

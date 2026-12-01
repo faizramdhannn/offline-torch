@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { windowOrOnly } from '@/lib/rowWindow';
 import { parseIdDateTime } from '@/lib/idDate';
@@ -95,7 +96,7 @@ function buildRow(existing: any, fields: any, update_by: string | undefined, now
 }
 
 // ── GET ───────────────────────────────────────────────────────────────────────
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const searchParams = scopedParams(request);
     const userName = searchParams.get('userName') || '';
@@ -135,7 +136,7 @@ export async function GET(request: NextRequest) {
 // sekali — tanggung jawab memastikan tidak ada duplikat ada di pemanggil
 // (client), yaitu dengan memanggil DELETE dulu untuk seluruh baris lama
 // sebelum POST.
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const items: any[] = Array.isArray(body) ? body : [body];
@@ -202,7 +203,7 @@ export async function POST(request: NextRequest) {
 //    di-append ulang di akhir sheet. Dipakai oleh form edit di halaman utama
 //    sebagai pengganti pola lama DELETE-seluruh-group lalu POST-ulang, yang
 //    menyebabkan baris pindah ke bawah sheet dan created_at hilang.
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const body = await request.json();
     const { id, item_sku, mode, ...fields } = body;
@@ -371,7 +372,7 @@ export async function PUT(request: NextRequest) {
 //    group). Mode ini dipakai saat proses edit / delete group, supaya tidak
 //    perlu loop per item dari sisi client dan tidak bergantung pada SKU lama
 //    yang mungkin sudah stale di state browser.
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -401,3 +402,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/material-issue", handleGET);
+export const POST = timed("POST /api/material-issue", handlePOST);
+export const PUT = timed("PUT /api/material-issue", handlePUT);
+export const DELETE = timed("DELETE /api/material-issue", handleDELETE);

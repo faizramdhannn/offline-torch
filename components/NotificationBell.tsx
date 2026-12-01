@@ -100,10 +100,8 @@ export default function NotificationBell({ userName, canAddCustom, isCollapsed }
       if (raw) setItems(JSON.parse(raw).items || []);
     } catch {}
     fetchNotifications();
-    // Interval dinaikkan dari 30s -> 90s: notifikasi tidak butuh real-time
-    // sedetail itu, dan ini memotong jumlah request ~3x untuk setiap user
-    // yang sedang aktif di aplikasi.
-    return visiblePoll(() => fetchNotifications(), 180_000);
+    // Muat ulang tiap 10 menit (dan saat kembali ke tab): notifikasi tidak perlu real-time, hemat CPU Vercel.
+    return visiblePoll(() => fetchNotifications(), 600_000);
   }, [userName]);
 
   // Munculkan bubble "Ada notifikasi yang belum dibaca" sekali ketika ada unread

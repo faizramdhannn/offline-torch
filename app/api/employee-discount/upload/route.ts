@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadToGoogleDrive } from '@/lib/drive';
@@ -6,7 +7,7 @@ import { uploadToGoogleDrive } from '@/lib/drive';
 // (DRIVE_EMPLOYEE_DISCOUNT_FOLDER_ID), 1 subfolder per user_name. Dipanggil
 // terpisah dari CRUD utama — frontend upload dulu untuk dapat link_drive,
 // baru kirim link itu sebagai field biasa lewat POST/PUT /api/employee-discount.
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
@@ -30,3 +31,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to upload' }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/employee-discount/upload", handlePOST);

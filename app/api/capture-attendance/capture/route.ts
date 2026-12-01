@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData, updateSheetRow } from '@/lib/sheets';
@@ -45,7 +46,7 @@ function validateCoordinates(
 }
 
 // ─── GET ──────────────────────────────────────────────────────────────────────
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const searchParams = scopedParams(request);
     const storeName = searchParams.get('store_name');
@@ -101,7 +102,7 @@ export async function GET(request: NextRequest) {
 }
 
 // ─── POST ─────────────────────────────────────────────────────────────────────
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const { action, store_name, device_info, browser, ip_address } = body;
@@ -253,3 +254,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to save attendance' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/capture-attendance/capture", handleGET);
+export const POST = timed("POST /api/capture-attendance/capture", handlePOST);

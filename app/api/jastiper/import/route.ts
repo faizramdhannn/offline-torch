@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { NextRequest, NextResponse } from "next/server";
 import Papa from "papaparse";
@@ -8,7 +9,7 @@ interface JastiperCsvRow {
   [key: string]: string;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     await ensureJastiperSchema();
 
@@ -121,3 +122,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Gagal import data" }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/jastiper/import", handlePOST);

@@ -75,7 +75,7 @@ Semua `/api/*` **wajib sesi sah** kecuali ditandai `pub(...)` di `RULES`. Aturan
 - `sql\`SELECT ... ${param}\`` (parameter otomatis aman). Untuk query dinamis: `sql(text, [params])`.
 - **Skema dibuat lewat `ensureOnce(name, version, fn)`** (tabel `schema_version`): DDL hanya jalan sekali per versi. **Setiap kali mengubah DDL di `fn`, naikkan string versinya** (mis. `"v7"` → `"v8"`), kalau tidak perubahan tidak pernah dijalankan.
 - Pola: `let schemaReady: Promise<void> | null`; fungsi `ensureXSchema()` dipanggil di awal route. Lihat `lib/devices.ts`, `lib/users.ts`, `lib/roles.ts`, `lib/activityLog.ts`.
-- Tabel: `app_users`, `app_roles`, `app_users_backup`, `app_activity_log`, `app_announcement`, `login_attempts`, `customer_*`, `shopify_orders`, `jastiper_master`, `catalog_state`, `store_devices`, `device_events`, `store_music`, `music_playlists`, `music_schedule`, `store_hours`, `announce_schedule`, `monitor_prefs`, `registration_meta`, `invoices`, `invoice_items`, `invoice_events`, `invoice_master`, `schema_version`.
+- Tabel: `app_users`, `app_roles`, `app_users_backup`, `app_activity_log`, `app_announcement`, `login_attempts`, `customer_*`, `shopify_orders`, `jastiper_master`, `catalog_state`, `store_devices`, `device_events`, `store_music`, `music_playlists`, `music_schedule`, `store_hours`, `announce_schedule`, `monitor_prefs`, `api_cpu_stats`, `registration_meta`, `invoices`, `invoice_items`, `invoice_events`, `invoice_master`, `schema_version`.
 
 ### Google Sheets (`lib/sheets.ts`)
 - `getSheetData(name)` (cache 5 menit), `appendSheetData`, `updateSheetRow`, `deleteSheetRows`, `withCache(key, ttl, fn)`, `invalidateCache(key)`. ID spreadsheet dari env `SPREADSHEET_*`.
@@ -126,6 +126,9 @@ export async function GET(request: NextRequest) { ... jsonWithEtag(request, data
 
 Kuota (30 hari) yang pernah hampir habis: **Fluid Active CPU 4 jam**, **Fast Origin Transfer 10 GB**, invocation 1 juta. Kuota dipakai bersama semua proyek di akun yang sama. Praktik yang sudah diterapkan — pertahankan:
 - Tidak ada polling server; `visiblePoll` (`lib/poll.ts`) hanya saat tab terlihat. Cek sesi dibatasi 5 menit.
+- Muat ulang berkala halaman minimal **5 menit**, notifikasi 10 menit; saat kembali ke tab hanya memuat bila sudah lewat 1 menit.
+- Waktu CPU per API dicatat di tabel Neon `api_cpu_stats` (`lib/cpuStats.ts`, hanya di Vercel, matikan dengan `CPU_STATS=off`). Route baru dibungkus `export const GET = timed("GET /api/x", handleGET)`. Laporan: `npx tsx scripts/cpu-report.ts`.
+- Cron katalog di Vercel hanya cadangan: dilewati bila katalog diperbarui < 36 jam terakhir (`lib/catalogFresh.ts`).
 - Cache Sheets 5 menit di server; ETag untuk balasan besar; jendela tanggal untuk data besar.
 - Foto diperkecil di browser (`lib/compressImage.ts`); server tidak memproses ulang foto < 300 KB (`lib/shrinkImage.ts`).
 - PDF katalog dibuat di **browser** atau **GitHub Actions** lalu disimpan ke Vercel Blob — bukan di fungsi Vercel (`lib/catalogPdfCore.ts` isomorfik, `scripts/generate-catalogs.ts`, `.github/workflows/catalog-refresh.yml`; cron Vercel hanya cadangan).

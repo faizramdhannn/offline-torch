@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { sql, ensureCustomerSchema } from '@/lib/neon';
 
@@ -113,7 +114,7 @@ function buildAnalysisAndMessage(input: {
   return { analysis, message };
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     await ensureCustomerSchema();
     const body = await request.json();
@@ -152,7 +153,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PATCH(request: NextRequest) {
+async function handlePATCH(request: NextRequest) {
   try {
     await ensureCustomerSchema();
     const body = await request.json();
@@ -173,3 +174,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Gagal update status kirim' }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/customer/followup-message", handlePOST);
+export const PATCH = timed("PATCH /api/customer/followup-message", handlePATCH);

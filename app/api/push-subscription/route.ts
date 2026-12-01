@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, updateSheetRow, appendSheetData } from '@/lib/sheets';
@@ -48,7 +49,7 @@ function invalidateConfigCache() {
   _nextAppendRow = null;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { subscription } = await request.json();
     const username = actorName(request);
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const username = searchParams.get('username');
@@ -112,3 +113,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to get subscription' }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/push-subscription", handlePOST);
+export const GET = timed("GET /api/push-subscription", handleGET);

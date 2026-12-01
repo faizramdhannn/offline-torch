@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { jsonWithEtag } from '@/lib/etag';
 import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from 'next/server';
@@ -71,7 +72,7 @@ function buildRow(existing: any, fields: any, now: string): any[] {
   ];
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const searchParams = scopedParams(request);
     const userName = (searchParams.get('userName') || '').trim();
@@ -140,7 +141,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const now = toJakartaTimestamp();
@@ -165,7 +166,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const body = await request.json();
     const { id, ...fields } = body;
@@ -186,7 +187,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -203,3 +204,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete daily checklist' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/daily-job/checklist", handleGET);
+export const POST = timed("POST /api/daily-job/checklist", handlePOST);
+export const PUT = timed("PUT /api/daily-job/checklist", handlePUT);
+export const DELETE = timed("DELETE /api/daily-job/checklist", handleDELETE);

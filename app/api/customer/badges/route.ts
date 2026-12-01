@@ -1,8 +1,9 @@
+import { timed } from "@/lib/cpuStats";
 import { shrinkLogoDataUrl } from "@/lib/shrinkImage";
 import { NextRequest, NextResponse } from 'next/server';
 import { sql, ensureCustomerSchema } from '@/lib/neon';
 
-export async function GET() {
+async function handleGET() {
   try {
     await ensureCustomerSchema();
     const rows = await sql`
@@ -17,7 +18,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     await ensureCustomerSchema();
     const body = await request.json();
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     await ensureCustomerSchema();
     const body = await request.json();
@@ -93,7 +94,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     await ensureCustomerSchema();
     const { searchParams } = new URL(request.url);
@@ -108,3 +109,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete badge' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/customer/badges", handleGET);
+export const POST = timed("POST /api/customer/badges", handlePOST);
+export const PUT = timed("PUT /api/customer/badges", handlePUT);
+export const DELETE = timed("DELETE /api/customer/badges", handleDELETE);

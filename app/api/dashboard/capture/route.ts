@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { computeCapture } from "@/lib/dashboardSummary";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 // Absensi toko (Capture Attendance) untuk satu tanggal — dipakai panah kiri/kanan di kartu "Absensi Toko" dashboard.
 // Data dari sheet attendance_store yang sudah ter-cache server (5 menit). Aturan akses: prefix /api/dashboard (izin dashboard).
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const user = await sessionUser(request);
   if (!user) return NextResponse.json({ error: "Sesi tidak valid" }, { status: 401 });
   const date = request.nextUrl.searchParams.get("date") || todayWIB();
@@ -20,3 +21,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Gagal memuat absensi" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/dashboard/capture", handleGET);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, withCache } from '@/lib/sheets';
 import { sessionUser } from '@/lib/authz';
@@ -13,7 +14,7 @@ const ALLOWED_TYPES = new Set([
 // Memo hasil olahan per array sumber (WeakMap: otomatis hilang saat cache Sheets diganti).
 const variantCache = new WeakMap<any[], Map<string, any[]>>();
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || 'result_stock';
@@ -77,3 +78,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/stock", handleGET);

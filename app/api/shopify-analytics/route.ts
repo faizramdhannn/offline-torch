@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { sql, ensureCustomerSchema } from '@/lib/neon';
 
@@ -9,7 +10,7 @@ import { sql, ensureCustomerSchema } from '@/lib/neon';
 // (item ke-2 dst dalam order yang sama) hanya membawa Name + kolom
 // Lineitem-nya sendiri — persis seperti export mentah Shopify, supaya semua
 // logic analytics yang sudah ada di halaman tetap jalan sama.
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     await ensureCustomerSchema();
 
@@ -116,3 +117,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch shopify analytics data' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/shopify-analytics", handleGET);

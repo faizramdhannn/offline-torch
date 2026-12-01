@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextResponse } from 'next/server';
 import { withCache } from '@/lib/sheets';
 import { getTrafficSheetData } from '@/lib/trafficSheet';
@@ -7,7 +8,7 @@ export const dynamic = 'force-dynamic';
 // Daftar Nama PIC per toko untuk dropdown tanda tangan Invoice — sumbernya master Survey Store (master_traffic:
 // store_location + taft_name). Cache sama dengan halaman Survey Store (5 menit), jadi tidak menambah panggilan Sheets.
 // Bentuk: { pics: { lembong: ["Nama A", "Nama B"], cirebon: [...] } } (kunci = store_location huruf kecil)
-export async function GET() {
+async function handleGET() {
   try {
     const rows = await withCache('traffic_store_master_traffic', 300_000, () => getTrafficSheetData('master_traffic'));
     const pics: Record<string, string[]> = {};
@@ -25,3 +26,5 @@ export async function GET() {
     return NextResponse.json({ pics: {} });
   }
 }
+
+export const GET = timed("GET /api/invoice/pic", handleGET);

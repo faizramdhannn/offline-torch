@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { DEVICE_ID_RE, ensureDevicesSchema } from "@/lib/devices";
@@ -5,7 +6,7 @@ import { DEVICE_ID_RE, ensureDevicesSchema } from "@/lib/devices";
 export const dynamic = "force-dynamic";
 
 // Riwayat kejadian perangkat (online/offline/terdaftar). ?device_id= untuk satu perangkat, kosong = terbaru semua.
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   await ensureDevicesSchema();
   const id = new URL(request.url).searchParams.get("device_id") || "";
   const rows = DEVICE_ID_RE.test(id)
@@ -16,3 +17,5 @@ export async function GET(request: NextRequest) {
         ORDER BY e.at DESC LIMIT 50`;
   return NextResponse.json({ events: rows }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = timed("GET /api/devices/events", handleGET);

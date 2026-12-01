@@ -1,8 +1,9 @@
+import { timed } from "@/lib/cpuStats";
 import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const searchParams = scopedParams(request);
     const username = searchParams.get('username') || '';
@@ -46,3 +47,5 @@ const userReports = filtered.filter((row: any) => {
     return NextResponse.json({ error: 'Failed to fetch reports' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/stock-opname/report", handleGET);

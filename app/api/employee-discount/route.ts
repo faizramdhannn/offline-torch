@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName, sessionUser } from '@/lib/authz';
 import { jsonWithEtag } from '@/lib/etag';
 import { scopedParams } from "@/lib/authz";
@@ -55,7 +56,7 @@ function buildRow(existing: any, fields: any, update_by: string | undefined, now
 //  - (default / tidak diisi) → daftar request_discount (data utama)
 //  - `resource=dropdown`     → { discount_code, assigned_to } untuk form
 //  - `resource=taft`         → { userStore, taftsForStore } untuk field taft_by
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const searchParams = scopedParams(request);
     const resource = searchParams.get('resource');
@@ -107,7 +108,7 @@ export async function GET(request: NextRequest) {
 // Body: satu item atau array item, semua item dengan `id` yang sama akan
 // membentuk satu "group" (satu request dengan banyak item), persis seperti
 // Material Issue.
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const items: any[] = Array.isArray(body) ? body : [body];
@@ -176,7 +177,7 @@ export async function POST(request: NextRequest) {
 // 3) mode: "approve"
 //    Body: { id, update_by, mode: 'approve', status_request: 'Approved'|'Rejected' }
 //    Set status_request yang sama untuk SEMUA baris dalam group.
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const body = await request.json();
     const { id, mode, ...fields } = body;
@@ -321,7 +322,7 @@ export async function PUT(request: NextRequest) {
 // ── DELETE ────────────────────────────────────────────────────────────────────
 // DELETE ?id=xxx → hapus SEMUA baris dalam group itu (satu request = satu id,
 // bisa berisi banyak item/baris).
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -340,3 +341,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/employee-discount", handleGET);
+export const POST = timed("POST /api/employee-discount", handlePOST);
+export const PUT = timed("PUT /api/employee-discount", handlePUT);
+export const DELETE = timed("DELETE /api/employee-discount", handleDELETE);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, updateSheetRow } from '@/lib/sheets';
 import webpush from 'web-push';
@@ -10,7 +11,7 @@ webpush.setVapidDetails(
   process.env.VAPID_PRIVATE_KEY || ''
 );
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { assignedTo, requesterUsername, title, body } = await request.json();
 
@@ -101,3 +102,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/push-notify", handlePOST);

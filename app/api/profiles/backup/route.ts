@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { takeSnapshot, listSnapshots, getSnapshot, restoreSnapshot } from "@/lib/usersBackup";
@@ -12,7 +13,7 @@ async function superAdmin(request: NextRequest) {
 const deny = () => NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
 
 // GET → daftar snapshot; GET ?id=X → unduh snapshot (JSON)
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   if (!(await superAdmin(request))) return deny();
   const id = request.nextUrl.searchParams.get("id");
   if (!id) return NextResponse.json(await listSnapshots());
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST {action:'create'} | {action:'restore', id}
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const actor = await superAdmin(request);
   if (!actor) return deny();
   const body = await request.json();
@@ -42,3 +43,6 @@ export async function POST(request: NextRequest) {
   audit(request, "CREATE", `Membuat snapshot user & role #${id}`, "backup", String(id));
   return NextResponse.json({ success: true, id });
 }
+
+export const GET = timed("GET /api/profiles/backup", handleGET);
+export const POST = timed("POST /api/profiles/backup", handlePOST);

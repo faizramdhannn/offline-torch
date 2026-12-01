@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, AlignmentType, WidthType, BorderStyle, HeadingLevel, ShadingType } from 'docx';
 import { google } from '@/lib/google';
@@ -636,7 +637,7 @@ async function generateExport2(data: any[], username: string, dateFrom: string, 
   return await Packer.toBuffer(doc);
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { data, username, dateFrom, dateTo, exportType } = await request.json();
 
@@ -665,3 +666,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = timed("POST /api/petty-cash/export-doc", handlePOST);

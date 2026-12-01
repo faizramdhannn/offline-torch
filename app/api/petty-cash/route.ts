@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName, sessionUser } from '@/lib/authz';
 import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from 'next/server';
@@ -93,7 +94,7 @@ function isDanaTalangOdi(ket: string): boolean {
   return lower.includes('dana talang') && lower.includes('odi');
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const searchParams = scopedParams(request);
     const username = searchParams.get('username');
@@ -132,7 +133,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const description = formData.get('description') as string;
@@ -216,7 +217,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const formData = await request.formData();
     const id = formData.get('id') as string;
@@ -340,7 +341,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -406,3 +407,8 @@ export async function DELETE(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/petty-cash", handleGET);
+export const POST = timed("POST /api/petty-cash", handlePOST);
+export const PUT = timed("PUT /api/petty-cash", handlePUT);
+export const DELETE = timed("DELETE /api/petty-cash", handleDELETE);

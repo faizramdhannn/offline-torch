@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { CATALOG_CONFIGS } from "@/lib/catalogs";
@@ -9,7 +10,7 @@ export const maxDuration = 30;
 
 // Super Admin / akses setting: PDF katalog yang dibuat di browser diunggah ke Vercel Blob dan langsung
 // jadi versi aktif. Body = bytes PDF mentah (batas request Vercel ~4,5 MB).
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const user = await sessionUser(request);
   if (!user || user.user_setting !== "TRUE") return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
 
@@ -29,3 +30,5 @@ export async function POST(request: NextRequest) {
   audit(request, "UPDATE", `Unggah PDF katalog ${key} (${Math.round(bytes.length / 1024)} KB)`, "catalog", key);
   return NextResponse.json({ success: true, version, url });
 }
+
+export const POST = timed("POST /api/catalog/upload", handlePOST);

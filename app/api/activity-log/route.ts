@@ -1,7 +1,8 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { countToday, listPage, listByEntity, listRecent, insertActivity } from '@/lib/activityLog';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const entityType = searchParams.get('entity_type');
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const {
       user,
@@ -70,3 +71,6 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/activity-log", handleGET);
+export const POST = timed("POST /api/activity-log", handlePOST);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { jsonWithEtag } from '@/lib/etag';
 import { NextRequest, NextResponse } from 'next/server';
@@ -5,7 +6,7 @@ import { getSheetData, appendSheetData, updateSheetRow } from '@/lib/sheets';
 
 const SHEET = 'schedule_taft';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const storeName = searchParams.get('store_name');
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const { date_range, taft_name, store_name, monday, tuesday, wednesday, thursday, friday, saturday, sunday } = body;
@@ -79,3 +80,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to save schedule' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/attendance/schedule", handleGET);
+export const POST = timed("POST /api/attendance/schedule", handlePOST);

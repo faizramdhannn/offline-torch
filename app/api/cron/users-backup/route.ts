@@ -1,10 +1,11 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { takeSnapshot } from "@/lib/usersBackup";
 
 export const dynamic = "force-dynamic";
 
 // Vercel Cron harian: snapshot user & role (disimpan 60 terakhir).
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -12,3 +13,5 @@ export async function GET(request: NextRequest) {
   const id = await takeSnapshot("harian (cron)", "cron");
   return NextResponse.json({ success: true, id });
 }
+
+export const GET = timed("GET /api/cron/users-backup", handleGET);

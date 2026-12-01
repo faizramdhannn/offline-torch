@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { sql } from "@/lib/neon";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Perangkat mendaftar / memperbarui "terakhir terlihat". Hanya akun Store & Merchant.
 // Satu akun boleh dipakai di banyak perangkat (kunci = deviceId). Identitas toko dari sesi, bukan body.
 // Jika super admin "memutuskan" perangkat ini, jawabannya {revoked:true} sekali → klien logout, baris dihapus.
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const user = await sessionUser(request);
   if (!user) return NextResponse.json({ error: "Sesi tidak valid" }, { status: 401 });
   // Store & Merchant (perangkat toko) + Admin (hanya untuk pemutar musik manual — lihat docs/STORE-MONITOR.md)
@@ -33,3 +34,5 @@ export async function POST(request: NextRequest) {
   if (!cur.length) await logDeviceEvent(deviceId, "terdaftar", `${user.name} · ${kind}`);
   return NextResponse.json({ ok: true });
 }
+
+export const POST = timed("POST /api/devices/register", handlePOST);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 
@@ -30,7 +31,7 @@ function formatDateISO(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const storeName = searchParams.get('store');
@@ -71,3 +72,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to generate template' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/attendance/template", handleGET);

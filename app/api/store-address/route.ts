@@ -1,7 +1,8 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getStoreAddressList } from '@/lib/storeAddress';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const data = await getStoreAddressList();
     return NextResponse.json(data);
@@ -13,3 +14,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/store-address", handleGET);

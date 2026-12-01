@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getUserByUserName, updateUserProfile } from "@/lib/users";
@@ -44,7 +45,7 @@ async function profileOf(userName: string) {
   };
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const userName = sessionUserName(request) || "";
     if (!userName) return NextResponse.json({ error: "Sesi tidak valid" }, { status: 401 });
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const form = await request.formData();
     const userName = sessionUserName(request) || "";
@@ -117,3 +118,6 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Gagal menyimpan profil" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/profile", handleGET);
+export const PUT = timed("PUT /api/profile", handlePUT);

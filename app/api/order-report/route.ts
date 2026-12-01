@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 import { jsonWithEtag } from '@/lib/etag';
@@ -14,7 +15,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 // ?sales_order=X → hanya baris itu (halaman detail; tanpa mengunduh seluruh sheet).
 // ?from=&to= → rentang tanggal; tanpa keduanya: 60 hari terakhir (sheet terus bertambah).
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const data = await getSheetData('order_report');
@@ -37,3 +38,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch order reports' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/order-report", handleGET);

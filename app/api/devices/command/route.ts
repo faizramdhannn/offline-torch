@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { audit } from "@/lib/audit";
@@ -23,7 +24,7 @@ const MUSIC_ACTIONS = ["load", "play", "pause", "volume", "mute", "shuffle", "pr
 // Kirim perintah ke perangkat toko lewat Ably. Izin (user_setting) ditegakkan proxy; tercatat di activity log.
 // target: { all } | { user_names: [...] } | { deviceId }
 // type: music (Admin & Super Admin; musik akun Admin: Admin & Super Admin) | reload, announce, logout, navigate (hanya Super Admin)
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   if (!realtimeConfigured()) return NextResponse.json({ error: "Realtime belum dikonfigurasi" }, { status: 503 });
   const me = await sessionUser(request);
   if (me && limited(me.user_name, 30, 60_000)) {
@@ -169,3 +170,5 @@ export async function POST(request: NextRequest) {
   audit(request, "POST", `Perintah perangkat: ${type} ${JSON.stringify(payload)} → ${JSON.stringify(target)}`.slice(0, 400), "device");
   return NextResponse.json({ ok: true });
 }
+
+export const POST = timed("POST /api/devices/command", handlePOST);

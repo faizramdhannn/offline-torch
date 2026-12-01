@@ -1,7 +1,8 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get('mode'); // 'invoice' | null
@@ -39,3 +40,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch master items' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/master-item", handleGET);

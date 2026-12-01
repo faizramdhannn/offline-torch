@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { audit } from "@/lib/audit";
@@ -59,14 +60,14 @@ async function refresh(all: boolean, users: string[]) {
   await publishCommand({ type: "announce_refresh", target: all ? { all: true } : { user_names: users }, payload: {}, ts: Date.now() }).catch(() => {});
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   if (!(await superOnly(request))) return NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
   await ensureDevicesSchema();
   const rows = await sql`SELECT * FROM announce_schedule ORDER BY active DESC, time_min ASC, id ASC`;
   return NextResponse.json({ rules: rows }, { headers: { "Cache-Control": "no-store" } });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   if (!(await superOnly(request))) return NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
   const p = parse(await request.json().catch(() => ({})));
   if (!p.ok) return NextResponse.json({ error: p.error }, { status: 400 });
@@ -81,7 +82,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ ok: true, id: r[0].id });
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   if (!(await superOnly(request))) return NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
   const b = await request.json().catch(() => ({}));
   const id = Number(b.id);
@@ -100,7 +101,7 @@ export async function PUT(request: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   if (!(await superOnly(request))) return NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
   const id = Number((await request.json().catch(() => ({}))).id);
   if (!id) return NextResponse.json({ error: "id tidak valid" }, { status: 400 });
@@ -110,3 +111,8 @@ export async function DELETE(request: NextRequest) {
   await refresh(true, []);
   return NextResponse.json({ ok: true });
 }
+
+export const GET = timed("GET /api/announce-schedule", handleGET);
+export const POST = timed("POST /api/announce-schedule", handlePOST);
+export const PUT = timed("PUT /api/announce-schedule", handlePUT);
+export const DELETE = timed("DELETE /api/announce-schedule", handleDELETE);

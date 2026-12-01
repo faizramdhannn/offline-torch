@@ -1,4 +1,5 @@
 // app/api/attendance/sales/route.ts
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 
@@ -50,7 +51,7 @@ function matchesMonth(cellValue: string, month: string): boolean {
   return aliases.includes(normalized);
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const month = searchParams.get('month'); // YYYY-MM
@@ -90,3 +91,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch sales data' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/attendance/sales", handleGET);

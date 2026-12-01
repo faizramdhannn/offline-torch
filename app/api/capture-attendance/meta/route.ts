@@ -1,8 +1,9 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 import { getActiveStoreNameSet, normalizeStoreName } from '@/lib/storeAddress';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type');
@@ -45,3 +46,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch metadata' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/capture-attendance/meta", handleGET);

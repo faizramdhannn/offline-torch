@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { audit } from "@/lib/audit";
@@ -9,12 +10,12 @@ import { blobConfigured, publishCatalogJson } from "@/lib/catalogBlob";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+async function handleGET() {
   return NextResponse.json(await getCatalogMeta());
 }
 
 // Refresh manual — hanya user dengan akses setting (identitas dari cookie sesi).
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { key } = await request.json();
     const user = await sessionUser(request);
@@ -43,3 +44,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Gagal refresh katalog" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/catalog/refresh", handleGET);
+export const POST = timed("POST /api/catalog/refresh", handlePOST);

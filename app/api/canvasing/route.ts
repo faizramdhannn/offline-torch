@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName, sessionUser } from '@/lib/authz';
 import { jsonWithEtag } from '@/lib/etag';
 import { scopedParams } from "@/lib/authz";
@@ -16,7 +17,7 @@ async function forbiddenFor(request: NextRequest, entryStore: string): Promise<N
   return null;
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const searchParams = scopedParams(request);
     const username = searchParams.get('username');
@@ -61,7 +62,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const store = formData.get('store') as string;
@@ -135,7 +136,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const formData = await request.formData();
     const id = formData.get('id') as string;
@@ -231,7 +232,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -268,3 +269,8 @@ export async function DELETE(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/canvasing", handleGET);
+export const POST = timed("POST /api/canvasing", handlePOST);
+export const PUT = timed("PUT /api/canvasing", handlePUT);
+export const DELETE = timed("DELETE /api/canvasing", handleDELETE);

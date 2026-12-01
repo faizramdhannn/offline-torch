@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData, updateSheetRow } from '@/lib/sheets';
 import { createUser, getUserByUserName } from '@/lib/users';
@@ -5,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import { clientInfo } from '@/lib/clientInfo';
 import { getRegistrationMeta, recentFromIp, recentTotal, saveRegistrationMeta } from '@/lib/registrationMeta';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const data = await getSheetData('registration_request');
     // Hash password tidak perlu (dan tidak boleh) sampai ke browser; sertakan jejak pendaftar (IP, lokasi, perangkat).
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
     // Form login mengirim `user_name`; versi lama `username` — terima keduanya (sebelumnya username hilang → tersimpan "null").
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const { id, status, permissions } = await request.json();
 
@@ -125,3 +126,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to update registration request' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/registration", handleGET);
+export const POST = timed("POST /api/registration", handlePOST);
+export const PUT = timed("PUT /api/registration", handlePUT);

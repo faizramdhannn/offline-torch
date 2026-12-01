@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 
@@ -21,7 +22,7 @@ function parseValueOrder(v: string | undefined | null): number {
   return isNaN(n) ? 0 : n;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     // `identifier` = email ATAU no. telepon (`email` tetap diterima untuk klien lama)
@@ -95,3 +96,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = timed("POST /api/affiliate/public", handlePOST);

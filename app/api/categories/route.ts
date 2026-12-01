@@ -1,7 +1,8 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const withDetails = searchParams.get('withDetails') === 'true';
@@ -34,3 +35,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/categories", handleGET);

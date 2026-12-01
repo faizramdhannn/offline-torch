@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import Papa from "papaparse";
 import { sql, ensureCustomerSchema } from "@/lib/neon";
@@ -98,7 +99,7 @@ async function upsertChunk(chunk: NormalizedOrder[]): Promise<{ inserted: number
   return { inserted, updated: result.length - inserted };
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     await ensureCustomerSchema();
 
@@ -146,3 +147,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Gagal import data" }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/customer/import", handlePOST);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { google } from '@/lib/google';
 import { withCache, invalidateCache } from '@/lib/sheets';
@@ -46,7 +47,7 @@ async function getHistorySheetData() {
 }
 
 // GET - fetch history (optionally filter by petty_cash_id or action)
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const pettyCashId = searchParams.get('petty_cash_id');
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest) {
 
 // POST - log a history entry
 // Body: { action, petty_cash_id, action_by, snapshot, notes }
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   invalidateCache('pc_history_data');
   try {
     const body = await request.json();
@@ -140,7 +141,7 @@ export async function POST(request: NextRequest) {
 
 // PUT - restore a deleted entry back to petty_cash sheet
 // Body: { history_id, restore_by }
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   invalidateCache('pc_history_data');
   try {
     const body = await request.json();
@@ -262,3 +263,7 @@ export async function PUT(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/petty-cash/history", handleGET);
+export const POST = timed("POST /api/petty-cash/history", handlePOST);
+export const PUT = timed("PUT /api/petty-cash/history", handlePUT);

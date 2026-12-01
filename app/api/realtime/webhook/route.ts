@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { DEVICE_ID_RE, ensureDevicesSchema, logDeviceEvent } from "@/lib/devices";
@@ -13,7 +14,7 @@ const ACTIONS: Record<string, string> = { "1": "present", "2": "enter", "3": "le
 // Baterai terakhir per perangkat (memori instance): update presence tanpa perubahan baterai tidak menyentuh database.
 const lastBattery = new Map<string, string>();
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const secret = process.env.REALTIME_WEBHOOK_SECRET;
   if (!secret || new URL(request.url).searchParams.get("s") !== secret) {
     return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
@@ -66,3 +67,5 @@ export async function POST(request: NextRequest) {
   }
   return NextResponse.json({ ok: true });
 }
+
+export const POST = timed("POST /api/realtime/webhook", handlePOST);

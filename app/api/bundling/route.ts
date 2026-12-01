@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, updateSheetRowSkipColumns } from '@/lib/sheets';
 
@@ -37,7 +38,7 @@ function buildBeforeData(fields: {
   ]; // 18 elemen → A–R
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const data = await getSheetData('master_bundling');
     return NextResponse.json(data);
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const {
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const body = await request.json();
     const {
@@ -133,7 +134,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -177,3 +178,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete bundling' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/bundling", handleGET);
+export const POST = timed("POST /api/bundling", handlePOST);
+export const PUT = timed("PUT /api/bundling", handlePUT);
+export const DELETE = timed("DELETE /api/bundling", handleDELETE);

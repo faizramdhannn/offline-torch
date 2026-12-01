@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { getUsersData } from '@/lib/users';
 import { NextResponse } from 'next/server';
 import { google } from '@/lib/google';
@@ -32,7 +33,7 @@ async function getMasterDropdown() {
   });
 }
 
-export async function GET() {
+async function handleGET() {
   try {
     const [rows, users] = await Promise.all([
       getMasterDropdown(),
@@ -73,3 +74,5 @@ export async function GET() {
     return NextResponse.json({ request_by: [], type_reason: [], assigned_to: [] }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/material-issue-dropdown", handleGET);

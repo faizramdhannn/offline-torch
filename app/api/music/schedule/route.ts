@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { audit } from "@/lib/audit";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 // Ganti seluruh jadwal musik satu toko (atau beberapa toko sekaligus). Izin: user_setting (proxy).
 // body: { user_names: string[], rules: [{ days:"1,2,..", start_min, end_min, playlist_id, volume }] }
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   const b = await request.json().catch(() => ({}));
   const users: string[] = (Array.isArray(b.user_names) ? b.user_names : []).slice(0, 100).map((x: unknown) => String(x).slice(0, 80));
   const rules: any[] = Array.isArray(b.rules) ? b.rules.slice(0, 20) : [];
@@ -45,3 +46,5 @@ export async function PUT(request: NextRequest) {
   audit(request, "PUT", `Jadwal musik diubah (${clean.length} aturan) untuk ${users.length} toko`, "music");
   return NextResponse.json({ ok: true });
 }
+
+export const PUT = timed("PUT /api/music/schedule", handlePUT);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { sql, ensureCustomerSchema } from '@/lib/neon';
 
@@ -17,7 +18,7 @@ import { sql, ensureCustomerSchema } from '@/lib/neon';
 // sini BISA melebihi total order asli, ini "distribusi", bukan partisi.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     await ensureCustomerSchema();
 
@@ -153,3 +154,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to compute sales by badge' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/analytics-order/sales-by-badge", handleGET);

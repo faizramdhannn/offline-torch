@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { audit } from "@/lib/audit";
@@ -6,7 +7,7 @@ import { ensureDevicesSchema, parseYouTube } from "@/lib/devices";
 export const dynamic = "force-dynamic";
 
 // Daftar playlist YouTube (nama + tautan). Izin: user_setting (proxy).
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const b = await request.json().catch(() => ({}));
   const name = String(b.name || "").trim().slice(0, 80);
   const url = String(b.url || "").trim().slice(0, 300);
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ ok: true, id: r[0].id });
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   const b = await request.json().catch(() => ({}));
   const id = Number(b.id);
   const name = String(b.name || "").trim().slice(0, 80);
@@ -31,7 +32,7 @@ export async function PUT(request: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   const b = await request.json().catch(() => ({}));
   const id = Number(b.id);
   if (!id) return NextResponse.json({ error: "id tidak valid" }, { status: 400 });
@@ -42,3 +43,7 @@ export async function DELETE(request: NextRequest) {
   audit(request, "DELETE", "Playlist dihapus", "music", String(id));
   return NextResponse.json({ ok: true });
 }
+
+export const POST = timed("POST /api/music/playlists", handlePOST);
+export const PUT = timed("PUT /api/music/playlists", handlePUT);
+export const DELETE = timed("DELETE /api/music/playlists", handleDELETE);

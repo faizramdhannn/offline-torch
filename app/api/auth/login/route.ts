@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { toClientUser } from '@/lib/clientUser';
 import { getUserByUserName, touchLastActivity } from '@/lib/users';
@@ -5,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import { loginKeys, lockedSeconds, recordFailure, clearFailures } from '@/lib/loginGuard';
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_S } from '@/lib/session';
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { username, password } = await request.json();
     const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || request.headers.get('x-real-ip') || '';
@@ -68,3 +69,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Authentication failed' }, { status: 500 });
   }
 }
+
+export const POST = timed("POST /api/auth/login", handlePOST);

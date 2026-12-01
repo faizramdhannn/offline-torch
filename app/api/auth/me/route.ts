@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { toClientUser } from "@/lib/clientUser";
@@ -8,7 +9,7 @@ import { withCache } from "@/lib/sheets";
 // Dipakai klien untuk mengecek sesi masih sah (proxy.ts menolak dengan 401 bila tidak)
 // sekaligus menyegarkan permission/role terbaru dari database.
 export const dynamic = "force-dynamic";
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   const user = await sessionUser(request);
   if (!user) return NextResponse.json({ error: "Sesi tidak valid" }, { status: 401 });
   // pending = angka permintaan menunggu untuk badge sidebar (hanya menu yang boleh diubah user ini)
@@ -17,3 +18,5 @@ export async function GET(request: NextRequest) {
   const pending = await withCache(pkey, 60_000, () => computePending(user)).catch(() => ({}));
   return NextResponse.json({ ok: true, build: serverBuildId(), pending, user: toClientUser(user) }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = timed("GET /api/auth/me", handleGET);

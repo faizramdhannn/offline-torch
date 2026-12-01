@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { matchRule, sessionInfo, isTrue, SCOPED_HEADER } from "@/lib/authz";
 import { getUserByUserName, type UserRow } from "@/lib/users";
+import { timed } from "@/lib/cpuStats";
 
 // Penegakan akses di server — aturan ada di RULES (lib/authz.ts).
 // Permission user di-cache 15 detik per instance supaya tidak query DB tiap request.
@@ -13,7 +14,7 @@ async function cachedUser(name: string) {
   return user;
 }
 
-export async function proxy(request: NextRequest) {
+async function handleProxy(request: NextRequest) {
   const rule = matchRule(request.nextUrl.pathname, request.method);
   // Header ini hanya boleh diisi proxy (klien tidak boleh memalsukan).
   const fwd = new Headers(request.headers);
@@ -55,5 +56,7 @@ export async function proxy(request: NextRequest) {
   }
   return pass();
 }
+
+export const proxy = timed("proxy", handleProxy);
 
 export const config = { matcher: ["/api/:path*"] };

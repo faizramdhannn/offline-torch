@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, updateSheetRow, appendSheetData } from '@/lib/sheets';
 import { refreshJavelinInventory } from '@/lib/javelin';
@@ -163,7 +164,7 @@ async function saveCookie(cookie: string, username: string): Promise<void> {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     console.log('=== Javelin Refresh Started ===');
     console.log('Timestamp:', new Date().toISOString());
@@ -303,3 +304,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = timed("POST /api/stock/javelin-refresh", handlePOST);

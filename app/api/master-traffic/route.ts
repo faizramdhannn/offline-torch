@@ -1,10 +1,11 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, updateSheetDataWithHeader, appendSheetData } from '@/lib/sheets';
 
 const SHEET = 'master_traffic';
 
 // GET – return as Record<code, notes>
-export async function GET() {
+async function handleGET() {
   try {
     const data = await getSheetData(SHEET);
     const map: Record<string, string> = {};
@@ -21,7 +22,7 @@ export async function GET() {
 }
 
 // POST – add new entry
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { code_traffic, notes } = await request.json();
     if (!code_traffic?.trim() || !notes?.trim()) {
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
 }
 
 // PUT – update existing entry by code
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const { original_code, code_traffic, notes } = await request.json();
     if (!original_code?.trim() || !code_traffic?.trim() || !notes?.trim()) {
@@ -91,7 +92,7 @@ export async function PUT(request: NextRequest) {
 }
 
 // DELETE – remove entry by code
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { code_traffic } = await request.json();
     if (!code_traffic?.trim()) {
@@ -112,3 +113,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete entry' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/master-traffic", handleGET);
+export const POST = timed("POST /api/master-traffic", handlePOST);
+export const PUT = timed("PUT /api/master-traffic", handlePUT);
+export const DELETE = timed("DELETE /api/master-traffic", handleDELETE);

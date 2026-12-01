@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { invalidateSessions } from "@/lib/users";
@@ -6,7 +7,7 @@ import { audit } from "@/lib/audit";
 export const dynamic = "force-dynamic";
 
 // Super Admin: paksa logout satu user ({user_name}) atau semua kecuali Super Admin ({all:true}).
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const actor = await sessionUser(request);
   if (!actor || actor.role !== "super_admin") {
     return NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
@@ -23,3 +24,5 @@ export async function POST(request: NextRequest) {
   audit(request, "UPDATE", `Logout paksa ${target}`, "user", target);
   return NextResponse.json({ success: true, count: n });
 }
+
+export const POST = timed("POST /api/profiles/logout", handlePOST);

@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { sessionUser } from '@/lib/authz';
 import { actorOf, getMaster, getVisibleInvoice } from '@/lib/invoices';
@@ -172,7 +173,7 @@ function totalRow(label: string, value: string, isGrand = false): TableRow {
 }
 
 // ── Main handler ──────────────────────────────────────────────────────────────
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { invoice_id } = await request.json();
     if (!invoice_id) return NextResponse.json({ error: 'invoice_id required' }, { status: 400 });
@@ -517,3 +518,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = timed("POST /api/invoice/word", handlePOST);

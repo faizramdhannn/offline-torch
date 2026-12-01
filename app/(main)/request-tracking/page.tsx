@@ -186,7 +186,7 @@ export default function RequestTrackingPage() {
   useEffect(() => {
     if (!user) return;
     fetchData();
-    return visiblePoll(fetchData, 120_000);
+    return visiblePoll(fetchData, 300_000);
   }, [user]);
 
   useEffect(() => {

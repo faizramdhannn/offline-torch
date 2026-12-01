@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData, deleteSheetRows } from '@/lib/sheets';
 import { sessionUser, isTrue } from '@/lib/authz';
@@ -25,7 +26,7 @@ function jakartaNow(): string {
 const idRowNumbers = (data: any[], id: string) =>
   data.map((r: any, i: number) => (String(r.id ?? '').trim() === id ? i + 2 : 0)).filter(Boolean); // +2 = header + indeks 1-based
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const user = await sessionUser(request);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const user = await sessionUser(request);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
 // Edit satu input (semua item ber-id sama). Bulk All: semua input; akun toko (bulk_order): hanya input tokonya sendiri,
 // toko sumber dikunci ke tokonya. Baris baru ditambahkan DULU, baru baris lama dihapus
 // (kalau penambahan gagal, data lama tetap utuh). created_at & created_by asli dipertahankan.
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const user = await sessionUser(request);
     const all = !!user && isTrue(user.bulk_order_all);
@@ -108,7 +109,7 @@ export async function PUT(request: NextRequest) {
 }
 
 // Hapus satu input (semua item ber-id sama). Bulk All: semua; akun toko: hanya input tokonya sendiri.
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const user = await sessionUser(request);
     const all = !!user && isTrue(user.bulk_order_all);
@@ -128,3 +129,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Gagal menghapus data Bulk' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/bulk/orders", handleGET);
+export const POST = timed("POST /api/bulk/orders", handlePOST);
+export const PUT = timed("PUT /api/bulk/orders", handlePUT);
+export const DELETE = timed("DELETE /api/bulk/orders", handleDELETE);

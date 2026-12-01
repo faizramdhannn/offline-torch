@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql, ensureJastiperSchema } from "@/lib/neon";
 
@@ -13,7 +14,7 @@ function formatRupiah(v: number) {
   return "Rp" + Math.round(v).toLocaleString("id-ID");
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     await ensureJastiperSchema();
     const { searchParams } = new URL(request.url);
@@ -187,3 +188,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Gagal mengambil data" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/jastiper/report-public", handleGET);

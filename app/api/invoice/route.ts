@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { actorName, sessionUser } from '@/lib/authz';
 import { audit } from '@/lib/audit';
@@ -24,7 +25,7 @@ async function me(request: NextRequest) {
 
 // GET /api/invoice            → daftar (sesuai hak lihat)
 // GET /api/invoice?id=<id>    → detail + item + riwayat + aksi yang tersedia
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const m = await me(request);
     if (!m) return NextResponse.json({ error: 'Sesi tidak valid' }, { status: 401 });
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST – buat Draft baru (milik user yang login)
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const m = await me(request);
     if (!m) return NextResponse.json({ error: 'Sesi tidak valid' }, { status: 401 });
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
 }
 
 // PUT – ubah isi dokumen (tim toko: Draft miliknya; approver: semua status kecuali Void; Void: Super Admin)
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const m = await me(request);
     if (!m) return NextResponse.json({ error: 'Sesi tidak valid' }, { status: 401 });
@@ -90,7 +91,7 @@ export async function PUT(request: NextRequest) {
 }
 
 // DELETE ?id= – hapus Draft (tersembunyi; dokumen yang sudah diajukan/approved tidak dihapus, gunakan Void)
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const m = await me(request);
     if (!m) return NextResponse.json({ error: 'Sesi tidak valid' }, { status: 401 });
@@ -107,3 +108,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete invoice' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/invoice", handleGET);
+export const POST = timed("POST /api/invoice", handlePOST);
+export const PUT = timed("PUT /api/invoice", handlePUT);
+export const DELETE = timed("DELETE /api/invoice", handleDELETE);

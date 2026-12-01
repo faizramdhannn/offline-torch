@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { windowOrOnly } from '@/lib/rowWindow';
 import { parseIdDateTime } from '@/lib/idDate';
@@ -100,7 +101,7 @@ async function sendTelegramNotification(sender: string, trackingNumber: string):
 // 16 has_processed
 // ─────────────────────────────────────────────────────────────────────────
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const searchParams = scopedParams(request);
     const username = searchParams.get('username');
@@ -130,7 +131,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const { date, assigned_to, expedition, sender, receiver, weight, reason, type_reason, sales_order, request_by } = body;
@@ -173,7 +174,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const contentType = request.headers.get('content-type') || '';
 
@@ -316,7 +317,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -341,3 +342,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to delete request' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/request-tracking", handleGET);
+export const POST = timed("POST /api/request-tracking", handlePOST);
+export const PUT = timed("PUT /api/request-tracking", handlePUT);
+export const DELETE = timed("DELETE /api/request-tracking", handleDELETE);

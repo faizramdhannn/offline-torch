@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { ensureDevicesSchema } from "@/lib/devices";
@@ -6,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // Ringkasan 7 hari per perangkat dari riwayat online/offline: jam online, jumlah putus, putus terakhir.
 // Dihitung saat tab Ringkasan dibuka (tanpa cron/polling).
-export async function GET(_request: NextRequest) {
+async function handleGET(_request: NextRequest) {
   await ensureDevicesSchema();
   const days = 7;
   const since = new Date(Date.now() - days * 86400_000);
@@ -43,3 +44,5 @@ export async function GET(_request: NextRequest) {
   });
   return NextResponse.json({ days, devices: out }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export const GET = timed("GET /api/devices/summary", handleGET);

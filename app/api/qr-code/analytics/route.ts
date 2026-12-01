@@ -1,10 +1,11 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
 import { jakartaDateKeyFromCreatedAt } from '@/lib/dailyJobDate';
 
 // Ringkasan analitik scan untuk 1 QR (?qr_uuid=...) — dihitung client-agnostic
 // di server dari qr_code_analytic (dicatat oleh app/r/[uuid]/route.ts).
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const qrUuid = searchParams.get('qr_uuid');
@@ -45,3 +46,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch analytics' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/qr-code/analytics", handleGET);

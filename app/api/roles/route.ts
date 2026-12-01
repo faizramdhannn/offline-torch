@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { sessionUser } from "@/lib/authz";
 import { audit } from "@/lib/audit";
@@ -12,12 +13,12 @@ async function isSuperAdmin(request: NextRequest) {
 }
 const deny = () => NextResponse.json({ error: "Hanya Super Admin" }, { status: 403 });
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   if (!(await isSuperAdmin(request))) return deny();
   return NextResponse.json(await listRoles());
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const b = await request.json();
   if (!(await isSuperAdmin(request))) return deny();
   if (!String(b.name || "").trim()) return NextResponse.json({ error: "Nama role wajib diisi" }, { status: 400 });
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json(created);
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   const b = await request.json();
   if (!(await isSuperAdmin(request))) return deny();
   if (b.apply) await takeSnapshot(`sebelum terapkan role ${b.key}`, (await sessionUser(request))?.user_name || "");
@@ -36,7 +37,7 @@ export async function PUT(request: NextRequest) {
   return NextResponse.json({ success: true, applied });
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   const b = await request.json();
   if (!(await isSuperAdmin(request))) return deny();
   const r = await deleteRole(String(b.key));
@@ -45,3 +46,8 @@ export async function DELETE(request: NextRequest) {
   audit(request, "DELETE", `Menghapus role ${b.key}`, "role", String(b.key));
   return NextResponse.json({ success: true });
 }
+
+export const GET = timed("GET /api/roles", handleGET);
+export const POST = timed("POST /api/roles", handlePOST);
+export const PUT = timed("PUT /api/roles", handlePUT);
+export const DELETE = timed("DELETE /api/roles", handleDELETE);

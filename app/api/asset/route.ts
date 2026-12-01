@@ -1,9 +1,10 @@
+import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from "next/server";
 import { getSheetData, appendSheetData, updateSheetRow } from "@/lib/sheets";
 import { createNotification } from "@/lib/notifications";
 
 // GET /api/asset — fetch all assets
-export async function GET() {
+async function handleGET() {
   try {
     const data = await getSheetData("asset_store");
     return NextResponse.json(data);
@@ -14,7 +15,7 @@ export async function GET() {
 }
 
 // POST /api/asset — create new asset
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { type_asset, asset_name, link_url, actorName } = await request.json();
 
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
 }
 
 // PUT /api/asset — update existing asset
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   try {
     const { id, type_asset, asset_name, link_url } = await request.json();
 
@@ -84,7 +85,7 @@ export async function PUT(request: NextRequest) {
 // DELETE /api/asset — delete asset by id (clear the row by overwriting with empty, or use a flag)
 // Since there's no delete in sheets.ts, we'll implement it as a soft approach:
 // reload all rows, filter out the deleted one, rewrite the whole sheet.
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   try {
     const { id, actorName, asset_name } = await request.json();
 
@@ -131,3 +132,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete asset" }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/asset", handleGET);
+export const POST = timed("POST /api/asset", handlePOST);
+export const PUT = timed("PUT /api/asset", handlePUT);
+export const DELETE = timed("DELETE /api/asset", handleDELETE);

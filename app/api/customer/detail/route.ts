@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from 'next/server';
 import { sql, ensureCustomerSchema } from '@/lib/neon';
@@ -6,7 +7,7 @@ function formatRupiah(v: number) {
   return 'Rp' + Math.round(v).toLocaleString('id-ID');
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     await ensureCustomerSchema();
 
@@ -107,3 +108,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch customer detail' }, { status: 500 });
   }
 }
+
+export const GET = timed("GET /api/customer/detail", handleGET);

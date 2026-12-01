@@ -138,7 +138,7 @@ export default function RequestStorePage() {
     };
 
     fetchData();
-    const stopPoll = visiblePoll(fetchData, 90_000);
+    const stopPoll = visiblePoll(fetchData, 300_000);
     return () => { isMounted = false; stopPoll(); };
   }, [user]);
 

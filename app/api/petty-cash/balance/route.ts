@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { NextRequest, NextResponse } from 'next/server';
 import { google } from '@/lib/google';
@@ -67,7 +68,7 @@ async function getPettyCashSheetData() {
   });
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const dateFrom = searchParams.get('dateFrom');
@@ -167,7 +168,7 @@ if (dateTo) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   invalidateCache('pc_balance_data'); invalidateCache('pc_main_data');
   try {
     const { type_balance, value, notes } = await request.json();
@@ -204,7 +205,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   invalidateCache('pc_balance_data'); invalidateCache('pc_main_data');
   try {
     const { id, type_balance, value, notes } = await request.json();
@@ -261,7 +262,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   invalidateCache('pc_balance_data'); invalidateCache('pc_main_data');
   try {
     const { searchParams } = new URL(request.url);
@@ -297,3 +298,8 @@ export async function DELETE(request: NextRequest) {
     );
   }
 }
+
+export const GET = timed("GET /api/petty-cash/balance", handleGET);
+export const POST = timed("POST /api/petty-cash/balance", handlePOST);
+export const PUT = timed("PUT /api/petty-cash/balance", handlePUT);
+export const DELETE = timed("DELETE /api/petty-cash/balance", handleDELETE);

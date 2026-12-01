@@ -1,3 +1,4 @@
+import { timed } from "@/lib/cpuStats";
 import { actorName } from '@/lib/authz';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, updateSheetRow, appendSheetData } from '@/lib/sheets';
@@ -5,7 +6,7 @@ import { getSheetData, updateSheetRow, appendSheetData } from '@/lib/sheets';
 const SHEET_NAME = 'system_config';
 
 // Save or retrieve manual cookie
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { cookie } = await request.json();
     const username = actorName(request);
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const data = await getSheetData(SHEET_NAME);
     const cookieEntry = data.find((row: any) => row.config_key === 'javelin_cookie');
@@ -102,3 +103,6 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const POST = timed("POST /api/javelin-cookie", handlePOST);
+export const GET = timed("GET /api/javelin-cookie", handleGET);
