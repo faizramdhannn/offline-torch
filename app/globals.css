@@ -593,7 +593,7 @@ html.dark .fixed.bg-white\/95, html.dark .sticky.bg-white\/95 {
 .cc-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
 .cc-hero {
-  position: relative; overflow: hidden; border-radius: 24px; color: #fff;
+  position: relative; overflow: hidden; overflow: clip; /* clip: tidak bisa tergulung (fokus/scrollIntoView) */ border-radius: 24px; color: #fff;
   background: linear-gradient(135deg, #0a1117 0%, #0f212b 48%, #0c3b49 100%);
   border: 1px solid rgba(164,216,255,.18);
   box-shadow: 0 18px 50px -20px rgba(8,47,60,.7);

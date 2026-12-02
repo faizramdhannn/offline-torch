@@ -18,6 +18,7 @@ import { AttendanceTabs } from "@/components/capture-attendance/AttendanceTabs";
 import { CaptureTab } from "@/components/capture-attendance/CaptureTab";
 import { HistoryTab } from "@/components/capture-attendance/HistoryTab";
 import { SelfieCapture } from "@/components/capture-attendance/SelfieCapture";
+import { cachedJson } from "@/lib/metaCache";
 
 export default function CaptureAttendancePage() {
   const router = useRouter();
@@ -38,8 +39,7 @@ export default function CaptureAttendancePage() {
       return;
     }
     setUser(parsed);
-    fetch("/api/capture-attendance/meta?type=store_list")
-      .then((r) => r.json())
+    cachedJson("/api/capture-attendance/meta?type=store_list")
       .then((stores: StoreEntry[]) => {
         const match = stores.find((s) => s.store_name?.toLowerCase() === parsed.user_name?.toLowerCase());
         if (match) {
@@ -98,8 +98,7 @@ function CaptureAttendanceContent({
   const [historyLoading, setHistoryLoading] = useState(false);
 
   useEffect(() => {
-    fetch("/api/capture-attendance/meta?type=store_list")
-      .then((r) => r.json())
+    cachedJson("/api/capture-attendance/meta?type=store_list")
       .then((data: StoreDetail[]) => {
         setStores(data);
         setStoreList(data.map((s) => ({ id: s.id, store_name: s.store_name })));

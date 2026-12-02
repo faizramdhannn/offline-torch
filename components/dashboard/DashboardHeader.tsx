@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Gamepad2, RefreshCw } from "lucide-react";
+import { Footprints, Gamepad2, RefreshCw, Rocket } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { HeroMascot } from "./HeroMascot";
 import { ARENA_H, DinoGame } from "./DinoGame";
+import { FlappyGame } from "./FlappyGame";
 
 interface DashboardHeaderProps {
   dayLabel: string;
@@ -37,15 +38,26 @@ export function DashboardHeader({ dayLabel, dateLabel, userName, pendingTotal, o
   const hour = now ? Number(wib(now, { hour: "2-digit", hour12: false })) : 9;
   const first = (userName || "").trim().split(/\s+/)[0];
 
-  // Game "Torch Run": closed → bursting (ledakan START!) → open (banner membesar, maskot turun, game dimulai)
+  // Game (Torch Run / Flappy Torch): closed → bursting (ledakan START!) → open (banner membesar, maskot turun, game dimulai)
   const reduced = !!useReducedMotion();
   const [phase, setPhase] = useState<"closed" | "bursting" | "open">("closed");
   const [settled, setSettled] = useState(false); // banner selesai membesar
   const [arrived, setArrived] = useState(false); // maskot sudah di "tanah"
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  const openGame = () => {
+  const [which, setWhich] = useState<"run" | "fly">("run");
+  const [menu, setMenu] = useState(false); // pilihan game di atas tombol stik
+  const padRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const off = (e: PointerEvent) => { if (!padRef.current?.contains(e.target as Node)) setMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    document.addEventListener("pointerdown", off); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); };
+  }, [menu]);
+  const openGame = (pick: "run" | "fly") => {
     if (phase !== "closed") return;
+    setWhich(pick); setMenu(false);
     if (reduced) { setPhase("open"); return; }
     setPhase("bursting");
     timer.current = setTimeout(() => setPhase("open"), 420);
@@ -56,7 +68,7 @@ export function DashboardHeader({ dayLabel, dateLabel, userName, pendingTotal, o
   return (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }} className="cc-hero mb-5 px-5 py-6 sm:px-8 sm:py-7">
       <div className="cc-hero-sweep" />
-      <HeroMascot game={gameOn} settled={settled} hidden={gameOn && arrived} onArrive={() => setArrived(true)} />
+      <HeroMascot game={gameOn} settled={settled} fly={which === "fly"} airY={ARENA_H} hidden={gameOn && arrived} onArrive={() => setArrived(true)} />
       <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
@@ -99,7 +111,9 @@ export function DashboardHeader({ dayLabel, dateLabel, userName, pendingTotal, o
             className="relative z-[3] -mx-5 -mb-6 mt-5 overflow-hidden sm:-mx-8 sm:-mb-7"
           >
             {!reduced && <motion.div aria-hidden className="pointer-events-none absolute inset-0 z-[6] bg-white" initial={{ opacity: 0.5 }} animate={{ opacity: 0 }} transition={{ duration: 0.45 }} />}
-            <DinoGame ready={arrived} onExit={closeGame} reducedMotion={reduced} />
+            {which === "fly"
+              ? <FlappyGame ready={arrived} onExit={closeGame} reducedMotion={reduced} />
+              : <DinoGame ready={arrived} onExit={closeGame} reducedMotion={reduced} />}
           </motion.div>
         )}
       </AnimatePresence>
@@ -109,23 +123,43 @@ export function DashboardHeader({ dayLabel, dateLabel, userName, pendingTotal, o
         {phase !== "open" && (
           <motion.div
             key="pad"
+            ref={padRef}
             className="absolute bottom-3 left-1/2 z-[4] -translate-x-1/2"
             exit={{ scale: 0, rotate: 180, opacity: 0 }}
             transition={{ duration: 0.25 }}
           >
             <span aria-hidden className="cc-pad-ring pointer-events-none absolute inset-0 rounded-2xl bg-amber-300/50" />
             <motion.button
-              onClick={openGame}
-              aria-label="Main game Torch Run"
+              onClick={() => { if (phase === "closed") setMenu((m) => !m); }}
+              aria-label="Pilih game"
+              aria-expanded={menu}
               title="Main game"
               whileHover={{ y: -3 }}
               whileTap={{ y: 4, scale: 0.9 }}
               className="cc-pad-wiggle group relative flex h-10 w-12 items-center justify-center rounded-2xl border-2 border-[#0b1220] bg-gradient-to-b from-amber-200 to-amber-400 text-[#0b1220] shadow-[0_4px_0_#92400e,0_8px_16px_-4px_rgba(0,0,0,.5)] active:shadow-[0_1px_0_#92400e]"
             >
               <Gamepad2 className="h-5 w-5" strokeWidth={2.4} />
-              <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 -rotate-3 whitespace-nowrap rounded-xl border-2 border-[#0b1220] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#0b1220] opacity-0 shadow-[2px_2px_0_#0b1220] transition group-hover:opacity-100 sm:block">Main yuk!</span>
+              {!menu && <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 -rotate-3 whitespace-nowrap rounded-xl border-2 border-[#0b1220] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#0b1220] opacity-0 shadow-[2px_2px_0_#0b1220] transition group-hover:opacity-100 sm:block">Main yuk!</span>}
             </motion.button>
             <AnimatePresence>
+              {menu && (
+                <motion.div
+                  key="menu" role="menu"
+                  style={{ x: "-50%" }} /* dipusatkan lewat framer: transform Tailwind akan tertimpa animasi */
+                  initial={{ opacity: 0, scale: 0.7, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.8, y: 6 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                  className="absolute bottom-full left-1/2 mb-3 flex gap-2 rounded-2xl border-2 border-[#0b1220] bg-[#fffbeb] p-2 shadow-[3px_3px_0_#0b1220]"
+                >
+                  {([["run", "Torch Run", Footprints, "from-amber-200 to-amber-400"], ["fly", "Flappy Torch", Rocket, "from-rose-200 to-rose-400"]] as const).map(([id, label, Icon, tone]) => (
+                    <button
+                      key={id} role="menuitem" onClick={() => openGame(id)}
+                      className={`flex h-12 min-w-[124px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#0b1220] bg-gradient-to-b ${tone} px-3 text-sm font-extrabold text-[#0b1220] shadow-[0_3px_0_#0b1220] transition active:translate-y-[2px] active:shadow-[0_1px_0_#0b1220]`}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={2.6} /> {label}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
               {phase === "bursting" && (
                 <motion.svg
                   key="burst" viewBox="-70 -70 140 140" aria-hidden

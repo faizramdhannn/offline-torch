@@ -1,5 +1,5 @@
 import { sql, ensureOnce } from "./neon";
-import { ensureUsersSchema, PERMISSION_KEYS } from "./users";
+import { ensureUsersSchema, invalidateUserCache, PERMISSION_KEYS } from "./users";
 
 export interface RoleRow {
   key: string;
@@ -105,6 +105,7 @@ export async function applyRoleToUsers(key: string): Promise<number> {
   const r = await getRole(key);
   if (!r) return 0;
   const res = await sql`UPDATE app_users SET perms = ${JSON.stringify(r.perms)}::jsonb, updated_at = now() WHERE role = ${key} RETURNING id`;
+  invalidateUserCache();
   return res.length;
 }
 
@@ -112,4 +113,5 @@ export async function applyRoleToUser(key: string, userName: string): Promise<vo
   const r = await getRole(key);
   if (!r) return;
   await sql`UPDATE app_users SET perms = ${JSON.stringify(r.perms)}::jsonb, updated_at = now() WHERE user_name = ${userName}`;
+  invalidateUserCache();
 }

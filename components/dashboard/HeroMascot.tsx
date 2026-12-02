@@ -26,12 +26,15 @@ const SETS: Record<string, [number, number][]> = {
 interface HeroMascotProps {
   game?: boolean; // true = turun ke arena game
   settled?: boolean; // banner selesai membesar (target "tanah" sudah stabil)
+  fly?: boolean; // mode game terbang: berhenti di tengah arena, bukan di tanah
+  airY?: number; // tinggi arena (tengah arena = airY / 2 dari dasar banner)
   hidden?: boolean; // sprite disembunyikan (game sedang menggambar maskot sendiri)
   onArrive?: () => void;
 }
 
-export function HeroMascot({ game = false, settled = false, hidden = false, onArrive }: HeroMascotProps) {
-  const live = useRef({ game, settled, onArrive, arrived: false });
+export function HeroMascot({ game = false, settled = false, fly = false, airY = 0, hidden = false, onArrive }: HeroMascotProps) {
+  const live = useRef({ game, settled, onArrive, arrived: false, fly, airY });
+  live.current.fly = fly; live.current.airY = airY;
   live.current.game = game; live.current.settled = settled; live.current.onArrive = onArrive;
   if (!game) live.current.arrived = false;
   const boxRef = useRef<HTMLDivElement>(null);
@@ -68,7 +71,7 @@ export function HeroMascot({ game = false, settled = false, hidden = false, onAr
       const r = rect(); w = r.width; h = r.height;
       if (L.game) {
         // turun ke "tanah" arena: titik yang sama dengan tempat DinoGame menggambar pemain
-        tx = PLAYER_X; ty = h - GROUND - FS / 2 + FOOT;
+        tx = PLAYER_X; ty = L.fly ? h - L.airY / 2 : h - GROUND - FS / 2 + FOOT;
         const gx = x - tx, gy = y - ty, gd = Math.hypot(gx, gy);
         if (L.arrived) { x = tx; y = ty; place(); return; }
         if (gd < 4 && L.settled) {

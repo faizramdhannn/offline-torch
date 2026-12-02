@@ -10,6 +10,7 @@ import { Badge } from "@/components/shared/Badge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { TaftEntry, ReportRow, StoreWagesEntry } from "./types";
 import { CODE_COLORS, RECAP_KEYS, OVERTIME_RATE } from "./constants";
+import { cachedJson } from "@/lib/metaCache";
 import {
   toTitleCase, buildTaftDates, buildTaftDateRange, fmtISO, parseDateSafe,
 } from "./utils";
@@ -39,7 +40,7 @@ export function MonthlyReport({ user, isStoreUser, myStoreName }: MonthlyReportP
   const [recapLoading, setRecapLoading] = useState(false);
 
   useEffect(() => {
-    fetch('/api/attendance/meta?type=taft_list').then(r => r.json()).then((data: TaftEntry[]) => {
+    cachedJson('/api/attendance/meta?type=taft_list').then((data: TaftEntry[]) => {
       setTaftList(data);
       const stores = [...new Set(data.map(t => t.store_name))] as string[];
       setAllStores(stores);

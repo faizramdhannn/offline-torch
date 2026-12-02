@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { cachedJson } from "@/lib/metaCache";
 
 interface AttendanceGateState {
   showGate: boolean;
@@ -68,11 +69,7 @@ export function useAttendanceGate(): AttendanceGateState {
       }
 
       // ── Step 1: Is this user a store PIC? ─────────────────────────────────
-     const storeRes = await fetch("/api/capture-attendance/meta?type=store_list",
-  { cache: 'no-store' }
-);
-
-      const stores: { id: string; store_name: string }[] = await storeRes.json();
+      const stores: { id: string; store_name: string }[] = await cachedJson("/api/capture-attendance/meta?type=store_list");
 
       const matchedStore = stores.find(
         (s) => s.store_name?.toLowerCase() === user.user_name?.toLowerCase()

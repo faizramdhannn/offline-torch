@@ -12,6 +12,7 @@ import { MonthlySchedule } from "@/components/attendance/MonthlySchedule";
 import { FullReport } from "@/components/attendance/FullReport";
 import { useTimeSchedule } from "@/components/attendance/timeSchedule";
 import { CodeInfo } from "@/components/attendance/CodeInfo";
+import { cachedJson } from "@/lib/metaCache";
 
 const SHOW_LEGACY_TABS = false;
 
@@ -31,8 +32,7 @@ export default function AttendancePage() {
     if (!parsed.attendance) { router.push("/dashboard"); return; }
     setUser(parsed);
 
-    fetch('/api/attendance/meta?type=store_list')
-      .then(r => r.json())
+    cachedJson('/api/attendance/meta?type=store_list')
       .then((stores: StoreEntry[]) => {
         const match = stores.find(
           s => s.store_name?.toLowerCase() === parsed.user_name?.toLowerCase()

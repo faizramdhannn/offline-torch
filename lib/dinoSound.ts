@@ -1,10 +1,12 @@
 // Efek suara 8-bit "Torch Run" — disintesis langsung di browser (Web Audio), tanpa file audio.
 // Definisi nada dipisah dari pemutar supaya bisa dites tanpa AudioContext.
-export type Sfx = "jump" | "land" | "coin" | "ready" | "go" | "over" | "record";
+export type Sfx = "jump" | "land" | "coin" | "ready" | "go" | "over" | "record" | "flap" | "point";
 export interface Beep { f0: number; f1: number; dur: number; at?: number; type?: OscillatorType; vol?: number }
 
 export const SFX: Record<Sfx, Beep[]> = {
   jump: [{ f0: 330, f1: 780, dur: 0.14, type: "square", vol: 0.07 }],
+  flap: [{ f0: 280, f1: 540, dur: 0.1, type: "triangle", vol: 0.09 }],
+  point: [{ f0: 1175, f1: 1175, dur: 0.08, type: "square", vol: 0.05 }],
   land: [{ f0: 150, f1: 70, dur: 0.07, type: "triangle", vol: 0.1 }],
   coin: [{ f0: 988, f1: 988, dur: 0.07, type: "square", vol: 0.06 }, { f0: 1319, f1: 1319, dur: 0.22, at: 0.07, type: "square", vol: 0.06 }],
   ready: [{ f0: 523, f1: 523, dur: 0.16, type: "square", vol: 0.06 }],

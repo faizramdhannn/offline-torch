@@ -12,6 +12,7 @@ import {
 } from "./utils";
 import { SalesWagesChart } from "./SalesWagesChart";
 import { ReportDashboard } from "./ReportDashboard";
+import { cachedJson } from "@/lib/metaCache";
 
 interface FullReportProps {
   user: any;
@@ -38,7 +39,7 @@ export function FullReport({ user }: FullReportProps) {
   const [salesData,  setSalesData]  = useState<SalesStat[]>([]);
 
   useEffect(() => {
-    fetch('/api/attendance/meta?type=all').then(r => r.json()).then(data => {
+    cachedJson('/api/attendance/meta?type=all').then(data => {
       setTaftList(data.taftList || []);
       setDateList(data.dateList || []);
       setStoreWages(data.storeList || []);

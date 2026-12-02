@@ -130,6 +130,9 @@ Kuota (30 hari) yang pernah hampir habis: **Fluid Active CPU 4 jam**, **Fast Ori
 - Waktu CPU per API dicatat di tabel Neon `api_cpu_stats` (`lib/cpuStats.ts`, hanya di Vercel, matikan dengan `CPU_STATS=off`). Route baru dibungkus `export const GET = timed("GET /api/x", handleGET)`. Laporan: `npx tsx scripts/cpu-report.ts`.
 - Cron katalog di Vercel hanya cadangan: dilewati bila katalog diperbarui < 36 jam terakhir (`lib/catalogFresh.ts`).
 - Cache Sheets 5 menit di server; ETag untuk balasan besar; jendela tanggal untuk data besar.
+- Data master absensi (`/api/attendance/meta`, `/api/capture-attendance/meta`) dibaca di browser lewat `cachedJson` (`lib/metaCache.ts`: cache memori 5 menit + dedupe) — jangan `fetch` langsung dari komponen baru.
+- Jalur sesi (proxy + `sessionUser`) memakai `getUserCached` (`lib/users.ts`, cache 10 detik per instance, dibatalkan oleh penulisan user/role di instance yang sama) — satu query Neon per request, bukan dua. Login/profil/ubah password tetap `getUserByUserName` (selalu segar); penulis `app_users` baru wajib memanggil `invalidateUserCache()` sesudah menulis.
+- `/api/auth/me` tidak memuat Sheets untuk akun tanpa izin "menunggu" (`hasPendingScope`, `lib/pendingCounts.ts`); route ringan lain jangan mengimpor `lib/sheets` secara statis (paket Google ±400 ms CPU tiap cold start).
 - Foto diperkecil di browser (`lib/compressImage.ts`); server tidak memproses ulang foto < 300 KB (`lib/shrinkImage.ts`).
 - PDF katalog dibuat di **browser** atau **GitHub Actions** lalu disimpan ke Vercel Blob — bukan di fungsi Vercel (`lib/catalogPdfCore.ts` isomorfik, `scripts/generate-catalogs.ts`, `.github/workflows/catalog-refresh.yml`; cron Vercel hanya cadangan).
 - Activity log di Neon (bukan Sheets). Skema Neon sekali per versi.

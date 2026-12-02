@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import type { DateEntry, ScheduleRow, TaftEntry } from "./types";
 import { CODE_COLORS, DAYS, DAY_LABELS, MONTH_SHORT_ID } from "./constants";
 import { codeHours, dateRangeDates, fmtISO, monthsCovered, toTitleCase, totalHours, totalOvertime, visibleMonths, weekSlotOf } from "./utils";
+import { cachedJson } from "@/lib/metaCache";
 
 // Jadwal sebulan penuh: baris = TAFT per toko, kolom = tanggal. Kode jadwal diambil dari jadwal mingguan
 // (sheet schedule_taft, satu baris per TAFT per minggu) dan dipetakan ke tanggal lewat date_list.
@@ -51,8 +52,7 @@ export function MonthlySchedule({ isStoreUser, myStoreName }: Props) {
   const allStores = useMemo(() => [...new Set(allTaftList.map((t) => t.store_name))], [allTaftList]);
 
   useEffect(() => {
-    fetch("/api/attendance/meta?type=all")
-      .then((r) => r.json())
+    cachedJson("/api/attendance/meta?type=all")
       .then((d) => {
         const dl: DateEntry[] = Array.isArray(d.dateList) ? d.dateList : [];
         setDateList(dl);

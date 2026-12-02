@@ -1,5 +1,5 @@
 import { sql, ensureOnce } from "./neon";
-import { ensureUsersSchema } from "./users";
+import { ensureUsersSchema, invalidateUserCache } from "./users";
 import { ensureRolesSchema } from "./roles";
 
 // Snapshot tabel app_users + app_roles (termasuk hash password) di tabel app_users_backup.
@@ -87,5 +87,6 @@ export async function restoreSnapshot(id: string, by: string) {
       console.error("restore user dilewati:", u.user_name, e);
     }
   }
+  invalidateUserCache();
   return { users: (users || []).length - skipped, roles: (roles || []).length, skipped };
 }

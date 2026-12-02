@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { matchRule, sessionInfo, isTrue, SCOPED_HEADER } from "@/lib/authz";
-import { getUserByUserName, type UserRow } from "@/lib/users";
+import { getUserCached } from "@/lib/users";
 import { timed } from "@/lib/cpuStats";
 
 // Penegakan akses di server — aturan ada di RULES (lib/authz.ts).
-// Permission user di-cache 15 detik per instance supaya tidak query DB tiap request.
-const userCache = new Map<string, { user: UserRow | null; exp: number }>();
-async function cachedUser(name: string) {
-  const hit = userCache.get(name);
-  if (hit && hit.exp > Date.now()) return hit.user;
-  const user = await getUserByUserName(name);
-  userCache.set(name, { user, exp: Date.now() + 15_000 });
-  return user;
-}
+// Permission user di-cache 10 detik per instance (getUserCached, dibagi dengan sessionUser di route) supaya tidak query DB tiap request.
 
 async function handleProxy(request: NextRequest) {
   const rule = matchRule(request.nextUrl.pathname, request.method);
@@ -26,7 +18,7 @@ async function handleProxy(request: NextRequest) {
   if (!info) {
     return NextResponse.json({ error: "Sesi tidak valid, silakan login ulang" }, { status: 401 });
   }
-  const user = await cachedUser(info.user);
+  const user = await getUserCached(info.user);
   // Akun dihapus/nonaktif, atau sesi diterbitkan sebelum "logout semua" → sesi tidak sah.
   if (!user || user.active === "FALSE" || info.iat < Number(user.sessions_valid_after)) {
     return NextResponse.json({ error: "Sesi berakhir, silakan login ulang" }, { status: 401 });

@@ -9,6 +9,7 @@ import {
   DAYS, DAY_LABELS, CODE_COLORS, CODE_BG_CELL,
 } from "./constants";
 import { toTitleCase, getWeekDates, fmtDDMM, findCurrentDateRange, totalHours, totalOvertime, visiblePeriods } from "./utils";
+import { cachedJson } from "@/lib/metaCache";
 
 interface WeeklyScheduleProps {
   user: any;
@@ -33,7 +34,7 @@ export function WeeklySchedule({ user, isStoreUser, myStoreName }: WeeklySchedul
   const [popup, setPopup] = useState({ show: false, message: '', type: 'success' as 'success'|'error' });
 
   useEffect(() => {
-    fetch('/api/attendance/meta?type=all').then(r => r.json()).then(d => {
+    cachedJson('/api/attendance/meta?type=all').then(d => {
       setDateList(d.dateList || []);
       setAllTaftList(d.taftList || []);
       const stores = [...new Set((d.taftList || []).map((t: TaftEntry) => t.store_name))] as string[];

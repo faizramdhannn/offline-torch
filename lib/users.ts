@@ -149,6 +149,23 @@ export async function getUserByUserName(userName: string): Promise<UserRow | nul
   );
 }
 
+// Cache pendek per instance khusus jalur SESI (proxy + sessionUser di ±35 route): dulu tiap request ke Neon dua kali
+// (proxy, lalu route). Login/profil/ubah password tetap memakai getUserByUserName (selalu segar). Penulisan di instance yang
+// sama membatalkan cache; di instance lain paling lama TTL (sama dengan toleransi proxy sebelumnya).
+const USER_TTL_MS = 10_000;
+const userCache = new Map<string, { user: UserRow; exp: number }>();
+export function invalidateUserCache() { userCache.clear(); }
+export async function getUserCached(userName: string): Promise<UserRow | null> {
+  const hit = userCache.get(userName);
+  if (hit && hit.exp > Date.now()) return hit.user;
+  const user = await getUserByUserName(userName);
+  if (user && !dbMarkedDown()) { // null/cadangan sheet tidak ditahan
+    if (userCache.size > 500) userCache.clear();
+    userCache.set(userName, { user, exp: Date.now() + USER_TTL_MS });
+  }
+  return user;
+}
+
 export async function updateUserPermissions(id: string, changes: Record<string, boolean>): Promise<boolean> {
   await ensureUsersSchema();
   const patch: Record<string, string> = {};
@@ -159,6 +176,7 @@ export async function updateUserPermissions(id: string, changes: Record<string, 
     UPDATE app_users SET perms = perms || ${JSON.stringify(patch)}::jsonb, updated_at = now()
     WHERE id = ${id} RETURNING id
   `;
+  invalidateUserCache();
   return res.length > 0;
 }
 
@@ -171,6 +189,7 @@ export async function createUser(u: { id: string; name: string; user_name: strin
     VALUES (${u.id}, ${u.name}, ${u.user_name}, ${u.password}, ${JSON.stringify(perms)}::jsonb, ${role})
     ON CONFLICT (user_name) DO NOTHING
   `;
+  invalidateUserCache();
   return (await getUserByUserName(u.user_name))?.id === u.id;
 }
 
@@ -208,6 +227,7 @@ export async function updateUserProfile(userName: string, p: ProfilePatch) {
       updated_at = now()
     WHERE user_name = ${userName}
   `;
+  invalidateUserCache();
 }
 
 // Dipakai Super Admin untuk mengatur profil + role user lain.
@@ -229,6 +249,7 @@ export async function adminUpdateUser(
       updated_at = now()
     WHERE user_name = ${userName}
   `;
+  invalidateUserCache();
 }
 
 export async function countSuperAdmins(): Promise<number> {
@@ -244,5 +265,6 @@ export async function invalidateSessions(opts: { userName?: string; exceptRole?:
   const res = opts.userName
     ? await sql`UPDATE app_users SET sessions_valid_after = ${now} WHERE user_name = ${opts.userName} RETURNING id`
     : await sql`UPDATE app_users SET sessions_valid_after = ${now} WHERE role <> ${opts.exceptRole ?? ""} RETURNING id`;
+  invalidateUserCache();
   return res.length;
 }

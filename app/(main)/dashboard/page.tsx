@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/dashboard/EmptyState";
 import { PendingActions, useDashboardSummary, pendingTotal } from "@/components/dashboard/PendingActions";
 import { AttendanceStatus } from "@/components/dashboard/AttendanceStatus";
 import { CardSkeletonRow } from "@/components/dashboard/LoadingSkeleton";
+import { cachedJson } from "@/lib/metaCache";
 
 interface ActivityLog {
   id: string;
@@ -172,13 +173,12 @@ export default function DashboardPage() {
       const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       const today = todayISO();
 
-      const [reportRes, metaRes] = await Promise.all([
+      const [reportRes, rawTafts] = await Promise.all([
         fetch(`/api/attendance/report?month=${month}`),
-        fetch('/api/attendance/meta?type=taft_list'),
+        cachedJson('/api/attendance/meta?type=taft_list').catch(() => null),
       ]);
       // Respons gagal (401/500/timeout Sheets) berupa objek {error}, bukan array → anggap kosong.
       const rawReports = reportRes.ok ? await reportRes.json().catch(() => null) : null;
-      const rawTafts   = metaRes.ok ? await metaRes.json().catch(() => null) : null;
       const allReports: ReportRow[] = Array.isArray(rawReports) ? rawReports : [];
       const taftList: TaftEntry[]   = Array.isArray(rawTafts) ? rawTafts : [];
       const todayRows = allReports.filter(r => r.date === today);
@@ -203,8 +203,7 @@ export default function DashboardPage() {
   const fetchTodaySchedule = async () => {
     try {
       setScheduleLoading(true);
-      const metaRes = await fetch('/api/attendance/meta?type=all');
-      const meta    = await metaRes.json();
+      const meta = await cachedJson('/api/attendance/meta?type=all');
       const taftList: TaftEntry[] = meta.taftList || [];
       const dateList: DateEntry[] = meta.dateList || [];
 

@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "./session";
-import { getUserByUserName, type UserRow } from "./users";
+import { getUserCached, type UserRow } from "./users";
 
 // Identitas pemanggil dari cookie sesi bertanda tangan (bukan dari body/query).
 export function sessionInfo(request: NextRequest | Request): { user: string; iat: number } | null {
@@ -20,7 +20,7 @@ export function actorName(request: NextRequest | Request): string {
 
 export async function sessionUser(request: NextRequest | Request): Promise<UserRow | null> {
   const name = sessionUserName(request);
-  return name ? getUserByUserName(name) : null;
+  return name ? getUserCached(name) : null;
 }
 
 // Query yang sudah "diikat" ke sesi oleh proxy.ts (identitas, hak lihat-semua, toko).

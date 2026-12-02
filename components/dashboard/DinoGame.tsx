@@ -13,18 +13,18 @@ import { GROUND, PLAYER_X, newGame, scoreOf, step, type GameState, type Obstacle
  */
 export const ARENA_H = 176;
 const FS = 64, FOOT = 5;
-const HI_KEY = "torch_run_hi";
-const SND_KEY = "torch_run_snd"; // "1" = suara menyala (bawaan: mati)
+export const HI_KEY = "torch_run_hi";
+export const SND_KEY = "torch_run_snd"; // "1" = suara menyala (bawaan: mati)
 const FRAMES = { run: [[3, 0], [3, 1]], idle: [[3, 3]], hurt: [[3, 2]], jump: [[3, 1]] } as const;
 type Status = "wait" | "ready" | "go" | "playing" | "over";
 
-const readHi = () => { try { return Number(localStorage.getItem(HI_KEY)) || 0; } catch { return 0; } };
-const saveHi = (n: number) => { try { localStorage.setItem(HI_KEY, String(n)); } catch { /* mode privat: abaikan */ } };
-const readSnd = () => { try { return localStorage.getItem(SND_KEY) === "1"; } catch { return false; } };
-const saveSnd = (on: boolean) => { try { localStorage.setItem(SND_KEY, on ? "1" : "0"); } catch { /* abaikan */ } };
-const pad = (n: number) => String(n).padStart(5, "0");
+export const readHi = (key = HI_KEY) => { try { return Number(localStorage.getItem(key)) || 0; } catch { return 0; } };
+export const saveHi = (n: number, key = HI_KEY) => { try { localStorage.setItem(key, String(n)); } catch { /* mode privat: abaikan */ } };
+export const readSnd = () => { try { return localStorage.getItem(SND_KEY) === "1"; } catch { return false; } };
+export const saveSnd = (on: boolean) => { try { localStorage.setItem(SND_KEY, on ? "1" : "0"); } catch { /* abaikan */ } };
+export const pad = (n: number) => String(n).padStart(5, "0");
 
-function burst(c: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string) {
+export function burst(c: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string) {
   c.beginPath();
   for (let i = 0; i < 16; i++) {
     const a = (Math.PI * 2 * i) / 16, rr = i % 2 ? r * 0.55 : r;
@@ -135,7 +135,7 @@ export function DinoGame({ ready, onExit, reducedMotion }: { ready: boolean; onE
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (document.hidden) { last = now; return; }
-      const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt; // max(0): timestamp rAF bisa lebih awal dari performance.now()
       const s = g.current, gy = ARENA_H - GROUND;
 
       if (st.current === "playing") {

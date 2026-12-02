@@ -1,5 +1,7 @@
 import type { UserRow } from "./users";
-import { getSheetData } from "./sheets";
+// Sheets dimuat dinamis: paket Google (±400 ms CPU saat cold start) tidak ikut dimuat untuk akun yang tak butuh angka ini.
+let sheets: Promise<typeof import("./sheets")> | null = null;
+const getSheetData = async (name: string) => (await (sheets ??= import("./sheets"))).getSheetData(name);
 
 // Jumlah permintaan yang MENUNGGU tindakan, hanya untuk menu yang boleh diubah statusnya oleh user itu
 // (flag yang sama dengan yang membuka tombol ubah status di halamannya). Dihitung dari data sheet yang
@@ -14,6 +16,10 @@ export interface PendingCounts {
 
 const isTrue = (v: unknown) => v === "TRUE";
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
+
+/** Apakah akun ini punya angka pending sama sekali (kalau tidak, /api/auth/me tak perlu memuat Sheets/cache). */
+export const hasPendingScope = (u: UserRow) =>
+  [u.edit_request, u.tracking_edit, u.material_issue_all, u.employee_discount_approval, u.invoice_approval].some(isTrue) || u.role === "super_admin";
 
 export async function computePending(user: UserRow): Promise<PendingCounts> {
   const out: PendingCounts = {};
