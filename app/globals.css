@@ -628,3 +628,25 @@ html.dark .cc-panel { background: rgba(20,26,31,.86); border-color: rgba(164,216
 .cc-label { font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: #6b7280; }
 html.dark .cc-label { color: #94a3b8; }
 @media (prefers-reduced-motion: reduce) { .cc-live-dot, .cc-hero-sweep::after { animation: none; } }
+
+/* ── Game "Torch Run" di banner Dashboard: gaya komik / game Jepang ── */
+.cc-arena {
+  background:
+    radial-gradient(rgba(164,216,255,.16) 1.2px, transparent 1.4px) 0 0 / 10px 10px,
+    linear-gradient(180deg, rgba(6,22,30,.15), rgba(6,22,30,.55));
+  border-top: 3px solid #0b1220;
+  box-shadow: inset 0 3px 0 rgba(94,234,212,.35);
+}
+.cc-comic {
+  font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .04em; line-height: 1;
+  color: #fde047; -webkit-text-stroke: 6px #0b1220; paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #0b1220;
+}
+.cc-comic-red { color: #fb7185; }
+.cc-shake { animation: cc-shake .45s ease-in-out 2; }
+@keyframes cc-shake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-6px) rotate(-1deg) } 40% { transform: translateX(6px) rotate(1deg) } 60% { transform: translateX(-4px) } 80% { transform: translateX(4px) } }
+@keyframes cc-pad-wiggle { 0%,86%,100% { transform: rotate(0) } 90% { transform: rotate(-9deg) } 94% { transform: rotate(8deg) } 97% { transform: rotate(-4deg) } }
+@keyframes cc-pad-ring { 0% { transform: scale(.9); opacity: .55 } 100% { transform: scale(1.7); opacity: 0 } }
+.cc-pad-wiggle { animation: cc-pad-wiggle 4.5s ease-in-out infinite; }
+.cc-pad-ring { animation: cc-pad-ring 2.4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cc-shake, .cc-pad-wiggle, .cc-pad-ring { animation: none; } }

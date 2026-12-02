@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { GROUND, PLAYER_X } from "@/lib/dinoGame";
 
 /**
  * Maskot Torch yang hidup di dalam banner Dashboard (induknya harus position: relative + overflow: hidden).
  * Mengejar kursor di dalam batas banner, lalu duduk, menggaruk, atau tidur bila kursor diam.
  * Logika gerak diadaptasi dari oneko.js (MIT, © 2022 adryd, https://github.com/adryd325/oneko.js).
+ * Mode game (tombol stik di banner): maskot berlari turun ke "tanah" arena lalu memanggil onArrive; selama game berjalan
+ * spritenya disembunyikan (digambar oleh DinoGame di titik yang sama). Setelah game ditutup ia kembali mengejar kursor.
  * Sprite: public/maskot/torch.png (512×256, grid 8×4, frame 64 px; urutan frame = oneko).
  */
 const FS = 64;
 const SPEED = 12;
+const FOOT = 5; // ruang kosong di bawah telapak kaki pada frame sprite
 // [kolom, baris] tiap frame pada sprite sheet
 const SETS: Record<string, [number, number][]> = {
   idle: [[3, 3]], alert: [[7, 3]], tired: [[3, 2]],
@@ -19,7 +23,17 @@ const SETS: Record<string, [number, number][]> = {
   S: [[6, 3], [7, 2]], SW: [[5, 3], [6, 1]], W: [[4, 2], [4, 3]], NW: [[1, 0], [1, 1]],
 };
 
-export function HeroMascot() {
+interface HeroMascotProps {
+  game?: boolean; // true = turun ke arena game
+  settled?: boolean; // banner selesai membesar (target "tanah" sudah stabil)
+  hidden?: boolean; // sprite disembunyikan (game sedang menggambar maskot sendiri)
+  onArrive?: () => void;
+}
+
+export function HeroMascot({ game = false, settled = false, hidden = false, onArrive }: HeroMascotProps) {
+  const live = useRef({ game, settled, onArrive, arrived: false });
+  live.current.game = game; live.current.settled = settled; live.current.onArrive = onArrive;
+  if (!game) live.current.arrived = false;
   const boxRef = useRef<HTMLDivElement>(null);
   const spriteRef = useRef<HTMLDivElement>(null);
 
@@ -29,7 +43,7 @@ export function HeroMascot() {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const rect = () => box.getBoundingClientRect();
     let w = rect().width, h = rect().height;
-    let x = Math.min(w - FS / 2, 200), y = h - FS / 2 - 6;
+    let x = Math.min(w - FS / 2, 120), y = h - FS / 2 - 6;
     let tx = x, ty = y;
     let frame = 0, idleTime = 0, idleAnim: string | null = null, idleFrame = 0;
 
@@ -39,19 +53,37 @@ export function HeroMascot() {
     };
     const place = () => { el.style.transform = `translate(${x - FS / 2}px, ${y - FS / 2}px)`; };
     draw("idle", 0); place();
-    if (reduced) return;
-
     const onMove = (e: PointerEvent) => {
       const r = rect(); w = r.width; h = r.height;
       tx = Math.min(Math.max(FS / 2, e.clientX - r.left), w - FS / 2);
       ty = Math.min(Math.max(FS / 2, e.clientY - r.top), h - FS / 2);
       idleTime = 0;
     };
-    window.addEventListener("pointermove", onMove, { passive: true });
+    if (!reduced) window.addEventListener("pointermove", onMove, { passive: true });
 
     const tick = () => {
       if (document.hidden) return;
       frame++;
+      const L = live.current;
+      const r = rect(); w = r.width; h = r.height;
+      if (L.game) {
+        // turun ke "tanah" arena: titik yang sama dengan tempat DinoGame menggambar pemain
+        tx = PLAYER_X; ty = h - GROUND - FS / 2 + FOOT;
+        const gx = x - tx, gy = y - ty, gd = Math.hypot(gx, gy);
+        if (L.arrived) { x = tx; y = ty; place(); return; }
+        if (gd < 4 && L.settled) {
+          x = tx; y = ty; place(); draw("idle", 0);
+          L.arrived = true; L.onArrive?.();
+          return;
+        }
+        const sp = Math.min(gd, 22);
+        if (gd > 1) { x -= (gx / gd) * sp; y -= (gy / gd) * sp; }
+        draw(gx < -4 ? "E" : gx > 4 ? "W" : "S", frame);
+        place();
+        return;
+      }
+      if (reduced) return;
+      x = Math.min(x, w - FS / 2); y = Math.min(y, h - FS / 2); // banner bisa menyusut setelah game ditutup
       const dx = x - tx, dy = y - ty, dist = Math.hypot(dx, dy);
       if (dist < SPEED || dist < 48) {
         // diam: duduk → kadang tidur / menggaruk
@@ -90,7 +122,7 @@ export function HeroMascot() {
     <div ref={boxRef} aria-hidden className="pointer-events-none absolute inset-0 z-[2] overflow-hidden">
       <div
         ref={spriteRef}
-        style={{ position: "absolute", left: 0, top: 0, width: FS, height: FS, backgroundImage: "url(/maskot/torch.png)", backgroundSize: `${FS * 8}px ${FS * 4}px`, willChange: "transform" }}
+        style={{ position: "absolute", left: 0, top: 0, width: FS, height: FS, visibility: hidden ? "hidden" : "visible", backgroundImage: "url(/maskot/torch.png)", backgroundSize: `${FS * 8}px ${FS * 4}px`, willChange: "transform" }}
       />
     </div>
   );
