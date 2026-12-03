@@ -59,6 +59,13 @@ describe("aturan akses /api", () => {
     expect(rule("/api/traffic-store/visitors").any).toEqual(["report_store"]);
   });
 
+  it("kalender: cukup login, hak tulis dicek di route", () => {
+    for (const m of ["GET", "POST", "PUT", "DELETE"]) {
+      expect(rule("/api/calendar", m).prefix).toBe("/api/calendar");
+      expect(rule("/api/calendar", m).public).toBeFalsy();
+    }
+  });
+
   it("daftar Taft canvasing butuh izin canvasing", () => {
     expect(rule("/api/canvasing/taft").any).toEqual(["canvasing"]);
   });

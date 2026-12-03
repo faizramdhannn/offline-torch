@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
-import { useState, ReactNode, useRef, useEffect, useCallback } from "react";
+import { Fragment, useState, ReactNode, useRef, useEffect, useCallback } from "react";
 import { useSidebar } from "@/context/SidebarContext";
 import NotificationListener from "@/components/NotificationListener";
 
@@ -247,6 +247,18 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
     pathname === "/analytics-order" ||
     pathname === "/order-report" ||
     pathname === "/sales";
+
+  // Kalender tampil untuk semua user yang login (hak tambah/ubah dicek di server).
+  const calendarItem: MenuItem = {
+    name: "Kalender",
+    path: "/calendar",
+    permission: "",
+    icon: (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    ),
+  };
 
   const menuItems: MenuItem[] = [
     {
@@ -991,10 +1003,13 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
         <nav className="flex-1 py-1.5 pb-[env(safe-area-inset-bottom)] overflow-y-auto overflow-x-hidden">
           {checkPermission(menuItems[0]) && <MenuButton item={menuItems[0]} />}
 
-          {/* QR Code, Asset, Attendance, Capture Attendance, Bundling, Canvasing */}
-          {menuItems.slice(1, 8).map((item) =>
-            checkPermission(item) ? <MenuButton key={item.path} item={item} /> : null
-          )}
+          {/* QR Code, Asset, Attendance, Capture Attendance, Bundling, Kalender, Canvasing */}
+          {menuItems.slice(1, 8).map((item) => (
+            <Fragment key={item.path}>
+              {item.path === "/canvasing" && <MenuButton item={calendarItem} />}
+              {checkPermission(item) && <MenuButton item={item} />}
+            </Fragment>
+          ))}
 
           {showCustomerGroup && (
             isCollapsed ? (

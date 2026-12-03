@@ -111,6 +111,7 @@ export const PERM_GROUPS: {
       { key: "registration_request", label: "Reg." },
       { key: "user_setting",         label: "Setting" },
       { key: "store_monitor",        label: "Monitor" },
+      { key: "calendar_manage",      label: "Kelola Kalender" },
     ],
   },
   {

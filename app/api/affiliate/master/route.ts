@@ -1,6 +1,7 @@
 import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
+import { jsonWithEtag } from '@/lib/etag';
 
 // Read-only endpoint untuk 3 sheet master di spreadsheet Affiliate:
 // - master_affiliate: diisi otomatis lewat Google Form eksternal (tab "List Affiliate")
@@ -18,7 +19,7 @@ async function handleGET(request: NextRequest) {
       'master_affiliate';
 
     const data = await getSheetData(sheetName);
-    return NextResponse.json(data);
+    return jsonWithEtag(request, data);
   } catch (error) {
     console.error('Error fetching affiliate master data:', error);
     return NextResponse.json({ error: 'Failed to fetch affiliate master data' }, { status: 500 });

@@ -1,7 +1,10 @@
 "use client";
 
 import { useSessionGuard } from "@/hooks/useSessionGuard";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ClaimTab } from "@/components/affiliate/ClaimTab";
+import { affiliateWaLink, filterAffiliates, options, titleCase, type AffiliateFilter } from "@/lib/affiliateList";
+import { Pagination } from "@/components/shared/Pagination";
 import { useSortableTable } from "@/hooks/useSortableTable";
 import { SortableTh } from "@/components/shared/SortableTh";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
@@ -24,13 +27,22 @@ import {
   AffiliateOrder,
 } from "@/types";
 import { Modal } from "@/components/shared/Modal";
-import { Plus, Pencil, Trash2, Download, ScanLine, QrCode, Eye } from "lucide-react";
+import { Plus, Pencil, Trash2, Download, ScanLine, QrCode, Eye, Share2 } from "lucide-react";
 
 // Font kartu affiliate (juga dipakai di canvas saat download).
 const onest = Onest({ subsets: ["latin"], weight: ["500", "700", "800"], display: "swap" });
 
-type MainTab = "list" | "orders" | "report" | "master";
+type MainTab = "list" | "orders" | "claims" | "report" | "master";
 type ReportSubTab = "affiliate" | "store";
+type DataKey = "affiliates" | "data" | "stores" | "orders";
+const DATA_URL: Record<DataKey, string> = {
+  affiliates: "/api/affiliate/master?type=affiliate",
+  data: "/api/affiliate/master?type=data",
+  stores: "/api/affiliate/master?type=stores",
+  orders: "/api/affiliate/orders",
+};
+const TAB_DATA: Record<MainTab, DataKey[]> = { list: ["affiliates"], orders: ["orders", "stores"], claims: [], report: ["orders", "affiliates"], master: ["data"] };
+const CARDS_PER_PAGE = 12;
 
 const COMMISSION_RATES = ["7%", "10%"];
 const REEDEM_STATUSES = ["Belum diproses", "Diproses", "Sudah Redeem"];
@@ -86,8 +98,6 @@ export default function AffiliatePage() {
   const [masterData, setMasterData] = useState<MasterAffiliateData[]>([]);
   const [storeList, setStoreList] = useState<AffiliateStoreListItem[]>([]);
   const [orders, setOrders] = useState<AffiliateOrder[]>([]);
-  const [loading, setLoading] = useState(true);
-
   // ── Auth + permission gate ─────────────────────────────────────────────
   useEffect(() => {
     const raw = localStorage.getItem("user");
@@ -103,29 +113,32 @@ export default function AffiliatePage() {
     setUser(parsed);
   }, []);
 
-  const fetchAll = async () => {
-    setLoading(true);
-    try {
-      const [affRes, dataRes, storeRes, orderRes] = await Promise.all([
-        fetch("/api/affiliate/master?type=affiliate"),
-        fetch("/api/affiliate/master?type=data"),
-        fetch("/api/affiliate/master?type=stores"),
-        fetch("/api/affiliate/orders"),
-      ]);
-      setMasterAffiliates(affRes.ok ? await affRes.json() : []);
-      setMasterData(dataRes.ok ? await dataRes.json() : []);
-      setStoreList(storeRes.ok ? await storeRes.json() : []);
-      setOrders(orderRes.ok ? await orderRes.json() : []);
-    } catch {
-      showMessage("Gagal memuat data affiliate", "error");
-    } finally {
-      setLoading(false);
-    }
+  // Hemat invocation: data dimuat hanya untuk tab yang dibuka (List Affiliate = 1 permintaan), lalu disimpan.
+  const [loaded, setLoaded] = useState<Partial<Record<DataKey, boolean>>>({});
+  const requested = useRef(new Set<DataKey>());
+  const load = async (keys: DataKey[]) => {
+    keys.forEach((k) => requested.current.add(k));
+    const setters: Record<DataKey, (d: any) => void> = { affiliates: setMasterAffiliates, data: setMasterData, stores: setStoreList, orders: setOrders };
+    await Promise.all(keys.map(async (k) => {
+      try {
+        const res = await fetch(DATA_URL[k]);
+        if (!res.ok) throw new Error();
+        setters[k](await res.json());
+      } catch {
+        requested.current.delete(k); // dicoba lagi saat tab dibuka ulang
+        showMessage("Gagal memuat data affiliate", "error");
+      } finally {
+        setLoaded((l) => ({ ...l, [k]: true }));
+      }
+    }));
   };
 
   useEffect(() => {
-    if (user) fetchAll();
-  }, [user]);
+    if (user) load(TAB_DATA[mainTab].filter((k) => !requested.current.has(k)));
+  }, [user, mainTab]);
+
+  const loading = TAB_DATA[mainTab].some((k) => !loaded[k]);
+  const fetchAll = () => load(TAB_DATA[mainTab]); // muat ulang data tab aktif setelah simpan/hapus
 
   if (!user) return null;
 
@@ -142,6 +155,7 @@ export default function AffiliatePage() {
             [
               ["list", "List Affiliate"],
               ["orders", "Order Affiliate"],
+              ["claims", "Claim"],
               ["report", "Report"],
               ["master", "Master"],
             ] as [MainTab, string][]
@@ -173,6 +187,7 @@ export default function AffiliatePage() {
                 refresh={fetchAll}
               />
             )}
+            {mainTab === "claims" && <ClaimTab showMessage={showMessage} />}
             {mainTab === "report" && (
               <ReportTab orders={orders} affiliates={masterAffiliates} />
             )}
@@ -194,7 +209,13 @@ function ListAffiliateTab({ affiliates }: { affiliates: MasterAffiliate[] }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { ref: searchRef, shortcutLabel } = useSearchShortcut();
-  const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const [filter, setFilter] = useState<AffiliateFilter>(() => ({
+    q: searchParams.get("q") ?? "", store: searchParams.get("store") ?? "", job: searchParams.get("job") ?? "",
+    instantion: searchParams.get("instansi") ?? "", from: searchParams.get("from") ?? "", to: searchParams.get("to") ?? "",
+  }));
+  const [page, setPage] = useState(1);
+  const setF = (p: Partial<AffiliateFilter>) => { setFilter((f) => ({ ...f, ...p })); setPage(1); };
+  const active = Object.values(filter).some(Boolean);
   // Direktori toko (nama + alamat) untuk kartu download: affiliate_store "karawang" → "Torch Karawang" + alamatnya.
   const [directory, setDirectory] = useState<{ store_location: string; address: string; phone_number?: string }[]>([]);
   useEffect(() => {
@@ -215,39 +236,66 @@ function ListAffiliateTab({ affiliates }: { affiliates: MasterAffiliate[] }) {
   };
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (search) params.set("q", search);
+    const params = new URLSearchParams(Object.entries({ q: filter.q, store: filter.store, job: filter.job, instansi: filter.instantion, from: filter.from, to: filter.to }).filter(([, v]) => v));
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [search, pathname, router]);
+  }, [filter, pathname, router]);
 
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    if (!q) return affiliates;
-    return affiliates.filter(
-      (a) =>
-        (a.affiliate_name || "").toLowerCase().includes(q) ||
-        (a.affiliate_code || "").toLowerCase().includes(q) ||
-        (a.affiliate_email || "").toLowerCase().includes(q) ||
-        (a.affiliate_instantion || "").toLowerCase().includes(q) ||
-        (a.affiliate_store || "").toLowerCase().includes(q)
-    );
-  }, [affiliates, search]);
+  const filtered = useMemo(() => filterAffiliates(affiliates, filter), [affiliates, filter]);
+  const stores = useMemo(() => options(affiliates, "affiliate_store"), [affiliates]);
+  const jobs = useMemo(() => options(affiliates, "affiliate_job"), [affiliates]);
+  const instansi = useMemo(() => options(affiliates, "affiliate_instantion"), [affiliates]);
+  // Hanya satu halaman yang digambar (tiap kartu membuat 2 QR), terbaru lebih dulu.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / CARDS_PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const start = (current - 1) * CARDS_PER_PAGE;
+  const shown = filtered.slice(start, start + CARDS_PER_PAGE);
+
+  const field = "w-full min-w-0 px-2 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary";
+  const label = "block text-xs font-medium text-gray-700 mb-1";
 
   return (
     <div>
       <FilterBar className="mb-4">
-        <div className="relative max-w-sm w-full">
-          <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
-          <input
-            ref={searchRef}
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama, kode, email, instansi, atau toko..."
-            className="w-full px-2 py-1.5 pr-11 border border-gray-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-          <SearchShortcutHint label={shortcutLabel} />
+        <div className="grid w-full grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+          <div className="col-span-2 min-w-0 md:col-span-3 xl:col-span-6">
+            <label className={label}>Search</label>
+            <div className="relative max-w-sm">
+              <input ref={searchRef} type="text" value={filter.q} onChange={(e) => setF({ q: e.target.value })} placeholder="Cari nama, kode, email, nomor, instansi, atau toko..." className={`${field} pr-11`} />
+              <SearchShortcutHint label={shortcutLabel} />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <label className={label}>Toko</label>
+            <select value={filter.store} onChange={(e) => setF({ store: e.target.value })} className={field}>
+              <option value="">Semua toko</option>
+              {stores.map((o) => <option key={o.key} value={o.key}>{o.label} ({o.n})</option>)}
+            </select>
+          </div>
+          <div className="min-w-0">
+            <label className={label}>Pekerjaan</label>
+            <select value={filter.job} onChange={(e) => setF({ job: e.target.value })} className={field}>
+              <option value="">Semua pekerjaan</option>
+              {jobs.map((o) => <option key={o.key} value={o.key}>{o.label} ({o.n})</option>)}
+            </select>
+          </div>
+          <div className="col-span-2 min-w-0 md:col-span-1">
+            <label className={label}>Instansi</label>
+            <input list="affiliate-instansi" value={filter.instantion} onChange={(e) => setF({ instantion: e.target.value })} placeholder="Ketik atau pilih" className={field} />
+            <datalist id="affiliate-instansi">{instansi.map((o) => <option key={o.key} value={titleCase(o.key)}>{o.n} affiliate</option>)}</datalist>
+          </div>
+          <div className="min-w-0">
+            <label className={label}>Daftar dari</label>
+            <input type="date" value={filter.from} onChange={(e) => setF({ from: e.target.value })} className={field} />
+          </div>
+          <div className="min-w-0">
+            <label className={label}>Daftar sampai</label>
+            <input type="date" value={filter.to} onChange={(e) => setF({ to: e.target.value })} className={field} />
+          </div>
+          <div className="col-span-2 flex items-end justify-between gap-2 md:col-span-1">
+            <span className="py-1.5 text-xs text-gray-500">{filtered.length} dari {affiliates.length} affiliate</span>
+            {active && <button type="button" onClick={() => setF({ q: "", store: "", job: "", instantion: "", from: "", to: "" })} className="min-h-[32px] rounded border border-gray-300 px-2.5 text-xs text-gray-600">Reset</button>}
+          </div>
         </div>
       </FilterBar>
 
@@ -256,11 +304,16 @@ function ListAffiliateTab({ affiliates }: { affiliates: MasterAffiliate[] }) {
           Tidak ada data affiliate
         </GlassCard>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((a, i) => (
-            <AffiliateCard key={a.id || i} affiliate={a} store={storeInfo(a.affiliate_store)} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {shown.map((a, i) => (
+              <AffiliateCard key={a.id || start + i} affiliate={a} store={storeInfo(a.affiliate_store)} />
+            ))}
+          </div>
+          <div className="mt-4">
+            <Pagination currentPage={current} totalPages={totalPages} onPageChange={setPage} rangeLabel={`Menampilkan ${start + 1}–${start + shown.length} dari ${filtered.length} (terbaru di atas)`} />
+          </div>
+        </>
       )}
     </div>
   );
@@ -289,6 +342,7 @@ function AffiliateCard({ affiliate, store }: { affiliate: MasterAffiliate; store
   const waDigits = (store.phone || "").replace(/\D/g, "");
   const waLink = waDigits ? `https://wa.me/${waDigits}` : affiliate.affiliate_code || "";
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const shareLink = affiliateWaLink(affiliate, store, typeof window === "undefined" ? "" : `${window.location.origin}/affiliator`);
   const fileName = `Affiliate_${(affiliate.affiliate_name || "unknown").replace(/\s+/g, "_")}_${affiliate.affiliate_code || ""}.png`;
 
   // Download = banner voucher (public/affiliate-card.webp, 1654×827): "Kode Voucher : X" di kotak putih, "Klaim kode
@@ -429,7 +483,16 @@ function AffiliateCard({ affiliate, store }: { affiliate: MasterAffiliate; store
             {[affiliate.affiliate_job, affiliate.affiliate_instantion, affiliate.affiliate_store].filter(Boolean).join(" · ")}
           </p>
         )}
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
+          {shareLink ? (
+            <a href={shareLink} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-green-600 bg-green-600 px-3 text-xs font-medium text-[#ffffff] hover:bg-green-700">
+              <Share2 className="h-3.5 w-3.5" />Share
+            </a>
+          ) : (
+            <span title="Nomor WA di data tidak valid" className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 px-3 text-xs text-gray-400">
+              <Share2 className="h-3.5 w-3.5" />Nomor WA salah
+            </span>
+          )}
           <Button size="sm" variant="outline" icon={Eye} onClick={() => run("preview")} loading={downloading}>
             Preview
           </Button>

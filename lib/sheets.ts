@@ -80,6 +80,7 @@ const SPREADSHEET_MAP: Record<string, string> = {
   voucher_list: process.env.SPREADSHEET_VOUCHER || "",
   master_bundling: process.env.SPREADSHEET_BUNDLING || "",
   canvasing_store: process.env.SPREADSHEET_STORE || "",
+  calender_offline: process.env.SPREADSHEET_STORE || "",
   Master_All_Taft: process.env.SPREADSHEET_ATTENDANCE || "",
   online_catalog: process.env.SPREADSHEET_CATALOG || "",
   clearance_catalog: process.env.SPREADSHEET_CATALOG || "",
@@ -107,6 +108,7 @@ const SPREADSHEET_MAP: Record<string, string> = {
   master_data: process.env.SPREADSHEET_AFFILIATE || "",
   affiliate_store_list: process.env.SPREADSHEET_AFFILIATE || "",
   order_log_affiliate: process.env.SPREADSHEET_AFFILIATE || "",
+  affiliate_claim: process.env.SPREADSHEET_AFFILIATE || "",
   // ✅ Bulk order (Customer → Bulk) — spreadsheet SPREADSHEET_BULK. Nama tab = kunci ("master_bulk", "raw_data") karena
   // appendSheetData/deleteSheetRows memakai nama sheet apa adanya sebagai nama tab.
   master_bulk: process.env.SPREADSHEET_BULK || "",
@@ -118,6 +120,7 @@ const SPREADSHEET_MAP: Record<string, string> = {
 // secara signifikan, terutama untuk sheet besar seperti result_stock.
 // Sesuaikan nilai ini jika kolom aktual bertambah.
 const SHEET_RANGE: Record<string, string> = {
+  calender_offline: "A1:Z",      // lihat CALENDAR_COLUMNS di lib/calendar.ts
   qr_code: "A1:E",             // uuid, name, url, created_at, update_at
   qr_code_analytic: "A1:L",    // id, qr_uuid, scanned_at, ip_address, country, city, region, device_type, os, browser, user_agent, referrer
   clearance_catalog: "A1:G", // sama dengan online_catalog
@@ -155,7 +158,8 @@ const SHEET_RANGE: Record<string, string> = {
   master_affiliate: "A1:L",       // 9 kolom: id, affliate_register, affiliate_email, affiliate_name, affiliate_number, affiliate_code, affiliate_instantion, affiliate_job, affiliate_store
   master_data: "A1:C",            // 3 kolom
   affiliate_store_list: "A1:C",   // 3 kolom
-  order_log_affiliate: "A1:K",    // 11 kolom
+  order_log_affiliate: "A1:L",    // 12 kolom (L = claim_id)
+  affiliate_claim: "A1:T",        // lihat CLAIM_COLUMNS di lib/affiliateClaim.ts
   master_bulk: "A1:F",            // Bulk: SKU, Product_name, Category, HPJ, reason_buy, reason_not_buy
   raw_data: "A1:S",               // Bulk: id…item_price, item_net, customer_name…note, created_at, created_by, update_at, update_by (lihat lib/bulkOrder.ts)
   activity_log: "A1:G",            // id, timestamp, user, method, activity_log, entity_type, entity_id

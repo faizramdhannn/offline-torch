@@ -1,6 +1,8 @@
 import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData } from '@/lib/sheets';
+import { claimable, maskAccount } from '@/lib/affiliateClaim';
+import { findAffiliate, readClaims } from '@/lib/affiliateClaimServer';
 
 // Endpoint PUBLIK, TIDAK ADA auth/session check — sengaja terbuka supaya
 // affiliator (bukan user internal) bisa cek performa mereka sendiri dari
@@ -36,21 +38,8 @@ async function handlePOST(request: NextRequest) {
       );
     }
 
-    const idNorm = String(email).trim().toLowerCase();
-    // Telepon: ambil angka saja, 0812… / +62812… / 62812… dianggap sama (kunci = 8xx…).
-    const phoneKey = (v: any) => String(v || '').replace(/\D/g, '').replace(/^(62|0)+/, '');
-    const isEmail = idNorm.includes('@');
-    const idPhone = phoneKey(idNorm);
+    const affiliate = await findAffiliate(email, affiliate_code);
     const codeNorm = String(affiliate_code).trim().toLowerCase();
-
-    const masterAffiliate = await getSheetData('master_affiliate');
-    const affiliate = masterAffiliate.find(
-      (r: any) =>
-        (r.affiliate_code || '').trim().toLowerCase() === codeNorm &&
-        (isEmail
-          ? (r.affiliate_email || '').trim().toLowerCase() === idNorm
-          : idPhone.length >= 8 && phoneKey(r.affiliate_number) === idPhone)
-    );
 
     if (!affiliate) {
       return NextResponse.json(
@@ -59,7 +48,8 @@ async function handlePOST(request: NextRequest) {
       );
     }
 
-    const allOrders = await getSheetData('order_log_affiliate');
+    const [allOrders, claims] = await Promise.all([getSheetData('order_log_affiliate'), readClaims()]);
+    const open = claimable(allOrders, codeNorm);
     const orders = allOrders.filter(
       (r: any) => (r.affiliate_code || '').trim().toLowerCase() === codeNorm
     );
@@ -80,6 +70,15 @@ async function handlePOST(request: NextRequest) {
         affiliate_name: affiliate.affiliate_name,
         affiliate_number: affiliate.affiliate_number,
         affiliate_code: affiliate.affiliate_code,
+        affiliate_email: affiliate.affiliate_email,
+      },
+      // Riwayat klaim milik affiliate ini; nomor rekening selalu tersamar di halaman publik.
+      claim: {
+        commission: open.commission, order_count: open.orders.length, eligible: open.eligible,
+        history: claims
+          .filter((c) => String(c.affiliate_code || '').trim().toLowerCase() === codeNorm)
+          .map((c) => ({ claim_id: c.claim_id, created_at: String(c.created_at || ''), total_commission: c.total_commission, status: c.status, bank_name: c.bank_name, account: maskAccount(c.account_number), note: c.status === 'ditolak' ? c.note || '' : '', transfer_date: c.transfer_date || '' }))
+          .reverse(),
       },
       orders,
       summary: {

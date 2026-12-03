@@ -109,6 +109,7 @@ export const RULES: Rule[] = [
   // ── Modul ──
   need("/api/asset", ["asset_store"]),
   need("/api/bundling", ["bundling"]),
+  need("/api/calendar", []), // lihat: cukup login; tulis: Super Admin / calendar_manage (dicek di route)
   need("/api/canvasing", ["canvasing"], undefined, { identity: ID }),
   need("/api/customer", ["customer"], undefined, { identity: ID }),
   need("/api/customer/badges", [], ["GET"]), // dibaca juga oleh halaman Stock

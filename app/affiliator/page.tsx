@@ -4,12 +4,13 @@ import { useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/shared/Button";
+import { ClaimPanel, type ClaimInfo } from "@/components/affiliate/ClaimPanel";
 
 // Halaman PUBLIK, TIDAK login-gated — sengaja di luar (main) route group
 // supaya tidak lewat useSessionGuard/layout otentikasi. Dipakai affiliator
 // (bukan user internal) untuk cek performa mereka sendiri lewat
 // app/api/affiliate/public/route.ts (juga publik, tanpa auth check).
-// Link ke halaman ini SENGAJA tidak ditaruh di UI app yang login-gated.
+// Tidak ada menu ke halaman ini; alamatnya hanya disertakan di pesan WA tombol Share (List Affiliate).
 
 interface AffiliateOrderRow {
   sales_order: string;
@@ -24,6 +25,7 @@ interface AffiliateInfo {
   affiliate_name: string;
   affiliate_number: string;
   affiliate_code: string;
+  affiliate_email?: string;
 }
 
 interface SummaryData {
@@ -48,6 +50,8 @@ export default function AffiliatorPublicPage() {
   const [affiliate, setAffiliate] = useState<AffiliateInfo | null>(null);
   const [orders, setOrders] = useState<AffiliateOrderRow[]>([]);
   const [summary, setSummary] = useState<SummaryData | null>(null);
+  const [claim, setClaim] = useState<ClaimInfo | null>(null);
+  const [login, setLogin] = useState({ identifier: "", code: "" }); // kredensial yang lolos verifikasi
   const [downloadingQr, setDownloadingQr] = useState(false);
 
   // Sama seperti AffiliateCard di app/(main)/affiliate/page.tsx — render QR
@@ -106,6 +110,21 @@ export default function AffiliatorPublicPage() {
     }
   };
 
+  const lookup = async (identifier: string, code: string) => {
+    const res = await fetch("/api/affiliate/public", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier, affiliate_code: code }),
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.error || "Gagal memuat data");
+    setAffiliate(result.affiliate);
+    setOrders(result.orders || []);
+    setSummary(result.summary);
+    setClaim(result.claim || null);
+    setLogin({ identifier, code });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -113,17 +132,9 @@ export default function AffiliatorPublicPage() {
     setAffiliate(null);
     setOrders([]);
     setSummary(null);
+    setClaim(null);
     try {
-      const res = await fetch("/api/affiliate/public", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: email, affiliate_code: affiliateCode }),
-      });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error || "Gagal memuat data");
-      setAffiliate(result.affiliate);
-      setOrders(result.orders || []);
-      setSummary(result.summary);
+      await lookup(email, affiliateCode);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan");
     } finally {
@@ -177,7 +188,7 @@ export default function AffiliatorPublicPage() {
           background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;
         }
 
-        .af-profile { display: flex; align-items: center; gap: 1.25rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #eef1f5; }
+        .af-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #eef1f5; }
         .af-qr-box { flex-shrink: 0; padding: 8px; background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 10px; }
         .af-profile-name { font-size: 1.15rem; font-weight: 700; color: #0f172a; letter-spacing: -0.01em; }
         .af-profile-meta { font-size: 0.8rem; color: #64748b; margin-top: 0.3rem; }
@@ -310,6 +321,19 @@ export default function AffiliatorPublicPage() {
                     </div>
                   ))}
                 </div>
+              )}
+
+              {claim && (
+                <ClaimPanel
+                  key={login.code}
+                  info={claim}
+                  identifier={login.identifier}
+                  code={login.code}
+                  name={affiliate.affiliate_name}
+                  phone={affiliate.affiliate_number || ""}
+                  email={affiliate.affiliate_email || ""}
+                  onDone={() => lookup(login.identifier, login.code).catch(() => setError("Klaim terkirim. Muat ulang halaman untuk melihat status terbaru."))}
+                />
               )}
 
               <div className="af-section-label">Riwayat Order</div>

@@ -2,9 +2,9 @@ import { timed } from "@/lib/cpuStats";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData, updateSheetRow, deleteSheetRows } from '@/lib/sheets';
 
-// Sheet order_log_affiliate, kolom (A-K):
+// Sheet order_log_affiliate, kolom (A-L):
 // uuid, affiliate_code, store_name, sales_order, order_date, value_order,
-// commission_rate, reedem_status, note, created_at, update_at
+// commission_rate, reedem_status, note, created_at, update_at, claim_id (diisi alur klaim; PUT hanya menulis A-K)
 // (catatan: nama kolom "reedem_status" memang typo di sheet aslinya, dipertahankan)
 //
 // Satu-satunya sheet affiliate yang full CRUD — master_affiliate, master_data,
@@ -98,6 +98,14 @@ async function handlePUT(request: NextRequest) {
     if (idx === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const existing = rows[idx];
+    // Order yang sudah masuk klaim: nilai & pemiliknya dikunci, status diatur lewat tab Claim.
+    if (existing.claim_id) {
+      const changed = (v: unknown, cur: unknown) => v !== undefined && v !== null && String(v) !== String(cur ?? '');
+      if (changed(affiliate_code, existing.affiliate_code) || changed(commission_rate, existing.commission_rate) || changed(reedem_status, existing.reedem_status) ||
+          (value_order !== undefined && String(value_order).replace(/[^0-9]/g, '') !== String(existing.value_order ?? '').replace(/[^0-9]/g, ''))) {
+        return NextResponse.json({ error: `Order sudah masuk klaim ${existing.claim_id}; ubah lewat tab Claim` }, { status: 409 });
+      }
+    }
     const newAffiliateCode = affiliate_code ?? existing.affiliate_code;
 
     if (affiliate_code && affiliate_code !== existing.affiliate_code) {
@@ -145,6 +153,7 @@ async function handleDELETE(request: NextRequest) {
     const idx = rows.findIndex((r: any) => r.uuid === uuid);
     if (idx === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
+    if (rows[idx].claim_id) return NextResponse.json({ error: `Order sudah masuk klaim ${rows[idx].claim_id}, tidak bisa dihapus` }, { status: 409 });
     await deleteSheetRows('order_log_affiliate', [idx + 2]);
     return NextResponse.json({ success: true });
   } catch (error) {
