@@ -86,3 +86,23 @@ export function canvasserStats(rows: Canvasing[], tafts: Taft[]): PersonStat[] {
     ...tally(e.rows),
   })).sort((a, b) => b.total - a.total || b.deal - a.deal || b.days - a.days || a.name.localeCompare(b.name));
 }
+
+export interface StoreCanvassers extends Tally { store: string; people: PersonStat[] }
+
+/** Per toko: total kunjungan toko (tiap kunjungan sekali) + jumlah per Taft. Taft toko tanpa kunjungan tetap muncul (0). */
+export function storeCanvassers(rows: Canvasing[], tafts: Taft[]): StoreCanvassers[] {
+  const byStore = new Map<string, Canvasing[]>();
+  for (const r of rows) {
+    const key = taftStore(r.store || "");
+    if (key) (byStore.get(key) ?? byStore.set(key, []).get(key)!).push(r);
+  }
+  return [...byStore].map(([store, list]) => {
+    const people = canvasserStats(list, tafts);
+    for (const t of tafts) {
+      if (t.store === store && !people.some((p) => p.name === t.name)) {
+        people.push({ name: t.name, known: true, stores: [store], days: 0, solo: 0, team: 0, ...tally([]) });
+      }
+    }
+    return { store, people, ...tally(list) };
+  }).sort((a, b) => b.total - a.total || a.store.localeCompare(b.store));
+}

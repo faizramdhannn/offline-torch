@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canvasserStats, normalizeCanvasser, resolveCanvassers, type Taft } from "../lib/canvassers";
+import { canvasserStats, storeCanvassers, normalizeCanvasser, resolveCanvassers, type Taft } from "../lib/canvassers";
 import type { Canvasing } from "../types";
 
 const t = (store: string, ...names: string[]): Taft[] => names.map((name) => ({ store, name }));
@@ -24,6 +24,12 @@ describe("penyeragaman canvasser", () => {
   it("nama yang tidak pasti tidak ditebak", () => {
     expect(resolveCanvassers("Galuh & Ocha", "margonda", tafts)).toEqual([{ name: "Galuh Ariyanto", known: true }, { name: "Ocha", known: false }]);
     expect(resolveCanvassers("Siti", "x", tafts)[0].known).toBe(false);
+  });
+  it("kartu per toko: total kunjungan sekali, per Taft termasuk yang 0", () => {
+    const row = (canvasser: string) => ({ store: "margonda", canvasser, visit_at: "2026-12-01", result_status: "Deal" }) as Canvasing;
+    const [s] = storeCanvassers([row("Dodi & Fatimah")], tafts);
+    expect(s.total).toBe(1);
+    expect(s.people.map((p) => [p.name, p.total])).toEqual([["Dodi Andika", 1], ["Siti Fatimah", 1], ["Muhammad Ramdan", 0]]);
   });
   it("kunjungan tim dihitung untuk tiap anggota", () => {
     const row = (canvasser: string) => ({ store: "margonda", canvasser, visit_at: "2026-12-01", result_status: "Deal" }) as Canvasing;

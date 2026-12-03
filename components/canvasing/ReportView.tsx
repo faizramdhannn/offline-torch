@@ -8,8 +8,8 @@ import { Download, X, Calendar, Lightbulb } from "lucide-react";
 import { RESULT_STATUS_OPTIONS, STATUS_META } from "./DomainBadges";
 import { Canvasing } from "@/types";
 import { chartTooltipStyle, chartAxisTick, chartGridStroke } from "@/components/shared/chartStyles";
-import { canvasserStats, type Taft } from "@/lib/canvassers";
-import { CanvasserRanking } from "./CanvasserRanking";
+import { canvasserStats, storeCanvassers, type Taft } from "@/lib/canvassers";
+import { CanvasserStoreCards } from "./CanvasserStoreCards";
 import { buildWeekly, groupBy, buildInsights, tally, type NamedTally } from "@/lib/canvasingReport";
 
 // Warna cerita: hijau = berhasil, biru = masih berjalan, merah muda = gugur (Reject/Cancel)
@@ -278,9 +278,9 @@ export function ReportView({
       </div>
 
       <div className="mb-4">
-        <Card title="Canvasser teraktif" subtitle="Dihitung per orang: kunjungan tim masuk ke setiap anggotanya, jadi jumlahnya bisa lebih besar dari total kunjungan">
-          <CanvasserRanking people={canvassers} toTitleCase={toTitleCase} />
-        </Card>
+        <p className="text-sm font-semibold text-gray-800">Canvasser teraktif per toko</p>
+        <p className="mb-3 mt-0.5 text-[11px] text-gray-500">Total toko menghitung tiap kunjungan sekali. Kunjungan tim masuk ke setiap Taft anggotanya, jadi jumlah per Taft bisa lebih besar dari total toko.</p>
+        <CanvasserStoreCards stores={storeCanvassers(filteredData, tafts)} toTitleCase={toTitleCase} />
       </div>
 
       {/* Kategori */}
