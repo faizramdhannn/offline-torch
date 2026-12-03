@@ -1,5 +1,6 @@
 "use client";
 
+import { BANK_LINES } from "@/lib/invoiceBank";
 import { paymentBreakdown } from "@/lib/invoiceTax";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -194,6 +195,7 @@ export default function InvoiceDocumentPage() {
               {pay.net !== inv.grand_total && <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-semibold"><dt>Total dibayar</dt><dd>{rupiah(pay.net)}</dd></div>}
             </dl>
             <p className="mt-2 text-xs italic text-gray-500">Terbilang: {inv.amount_in_words}</p>
+            {inv.show_bank && <p className="mt-2 whitespace-pre-line text-xs text-gray-600">{BANK_LINES.join("\n")}</p>}
           </section>
 
           {previewUrl && (

@@ -11,7 +11,7 @@ export interface InvoiceDoc {
   tax_mode?: string;
   item_count?: number;
   qty_total?: number;
-  use_signature: boolean; signature_store: string; signature_pic: string;
+  use_signature: boolean; show_bank?: boolean; signature_store: string; signature_pic: string;
   created_by: string; created_at: string; updated_by: string; updated_at: string;
   submitted_by: string; submitted_at: string | null; approved_by: string; approved_at: string | null;
   reject_note: string; rejected_by: string; rejected_at: string | null;

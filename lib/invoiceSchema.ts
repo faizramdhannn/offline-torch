@@ -24,6 +24,7 @@ export const invoiceInputSchema = z.object({
   ppn_by_customer: z.any().optional().transform((v) => v === true),
   pph_by_customer: z.any().optional().transform((v) => v !== false), // bawaan: customer yang potong PPh
   use_signature: z.any().optional().transform((v) => !!v),
+  show_bank: z.any().optional().transform((v) => v === true),
   signature_store: text(100, false),
   signature_pic: text(100, false),
   items: z.preprocess((v) => (Array.isArray(v) ? v.slice(0, 200) : []), z.array(item).min(1, "Minimal satu item")),

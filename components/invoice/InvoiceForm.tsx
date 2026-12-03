@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { taxBreakdown, pph21Amount, paymentBreakdown, PPH_RATES } from "@/lib/invoiceTax";
+import { BANK_ACCOUNTS, BANK_HOLDER } from "@/lib/invoiceBank";
 import { TORCH_STORES, rupiah, type InvoiceLine, type MasterInvoice, type MasterItem } from "./shared";
 
 export interface InvoiceFormValues {
@@ -15,6 +16,7 @@ export interface InvoiceFormValues {
   ppn_by_customer?: boolean;
   pph_by_customer?: boolean;
   use_signature: boolean;
+  show_bank?: boolean;
   signature_store: string;
   signature_pic: string;
   items: InvoiceLine[];
@@ -88,6 +90,7 @@ export default function InvoiceForm({
   const [pphByCust, setPphByCust] = useState(initial?.pph_by_customer !== false);
   const [usePPN, setUsePPN] = useState(initial ? (initial.tax_percent || 0) > 0 : !!master.default_use_ppn);
   const [useSign, setUseSign] = useState(initial ? !!initial.use_signature : !!master.default_use_signature);
+  const [showBank, setShowBank] = useState(initial ? !!initial.show_bank : true); // dokumen baru: tercentang
   const [signStore, setSignStore] = useState(lockedStore || initial?.signature_store || "");
   const [signPic, setSignPic] = useState(initial?.signature_pic || "");
   useEffect(() => { if (lockedStore) setSignStore(lockedStore); }, [lockedStore]);
@@ -110,7 +113,7 @@ export default function InvoiceForm({
 
   const values = (): InvoiceFormValues => ({
     doc_type: docType, invoice_number: number.trim(), invoice_date: date, customer_name: customer.trim(), customer_address: address.trim(),
-    tax_percent: usePPN ? ppnRate : 0, pph21_percent: usePph21 ? pphRate : 0, ppn_by_customer: usePPN && ppnByCust, pph_by_customer: pphByCust, use_signature: useSign, signature_store: useSign ? signStore : "", signature_pic: useSign ? signPic : "",
+    tax_percent: usePPN ? ppnRate : 0, pph21_percent: usePph21 ? pphRate : 0, ppn_by_customer: usePPN && ppnByCust, pph_by_customer: pphByCust, use_signature: useSign, show_bank: showBank, signature_store: useSign ? signStore : "", signature_pic: useSign ? signPic : "",
     items: lines.filter((l) => l.product_name.trim() || l.unit_price > 0).map((l) => ({ ...l, product_name: l.product_name.trim() })),
   });
 
@@ -196,7 +199,7 @@ export default function InvoiceForm({
         </section>
 
         <section className={card}>
-          <h2 className="mb-3 text-sm font-semibold text-gray-800">Pajak & tanda tangan</h2>
+          <h2 className="mb-3 text-sm font-semibold text-gray-800">Pajak, rekening & tanda tangan</h2>
           <label className="flex items-start gap-2 text-sm text-gray-700">
             <input type="checkbox" className="mt-1" checked={usePPN} onChange={(e) => setUsePPN(e.target.checked)} />
             <span>Tampilkan PPN {ppnRate}%<span className="block text-xs text-gray-400">Harga barang sudah termasuk PPN. Jika dicentang, dokumen menampilkan harga tanpa PPN, lalu PPN {ppnRate}%; total harga tetap sama.</span></span>
@@ -224,6 +227,10 @@ export default function InvoiceForm({
               <span>PPh 22 dibayar customer<span className="block text-xs text-gray-400">Customer memotong/menyetor PPh sendiri, jadi PPh dikurangi dari total pembayaran ke kita. Tidak dicentang = PPh kita yang tanggung.</span></span>
             </label>
           )}
+          <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
+            <input type="checkbox" className="mt-1" checked={showBank} onChange={(e) => setShowBank(e.target.checked)} />
+            <span>Tampilkan no. rekening<span className="block text-xs text-gray-400">Di bawah Terbilang: {BANK_ACCOUNTS.map((a) => `${a.bank} ${a.number}`).join(", ")} ({BANK_HOLDER}).</span></span>
+          </label>
           <label className="mt-3 flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={useSign} onChange={(e) => setUseSign(e.target.checked)} /> Gunakan tanda tangan
           </label>

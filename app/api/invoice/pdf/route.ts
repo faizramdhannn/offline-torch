@@ -4,6 +4,7 @@ import { sessionUser } from '@/lib/authz';
 import { actorOf, getMaster, getVisibleInvoice } from '@/lib/invoices';
 import { displayItems, paymentBreakdown } from '@/lib/invoiceTax';
 import { dataUriToBuffer, fitBox, imageSize } from '@/lib/imageSize';
+import { BANK_LINES } from '@/lib/invoiceBank';
 import jsPDF from 'jspdf';
 
 // ── Colours ───────────────────────────────────────────────────────────────────
@@ -374,8 +375,22 @@ async function handlePOST(request: NextRequest) {
       const terbilangText = `Terbilang: ${invoice.amount_in_words}`;
       const tLines = doc.splitTextToSize(terbilangText, cW);
       doc.text(tLines, margin, y);
-      y += tLines.length * 5 + 12;
+      y += tLines.length * 5 + (invoice.show_bank ? 4 : 12);
     }
+
+    // ── NO. REKENING ──────────────────────────────────────────────────────────
+    if (invoice.show_bank) {
+      setTextCol(doc, TEXT_DARK);
+      doc.setFontSize(8.5);
+      BANK_LINES.forEach((line, i) => {
+        setFont(doc, i === 0 ? 'normal' : 'bold');
+        doc.text(line, margin, y + i * 4.5);
+      });
+      y += BANK_LINES.length * 4.5 + 10;
+    }
+
+    // Blok tanda tangan (±45 mm) dipindah ke halaman baru bila tidak muat
+    if (y + 45 > 290) { doc.addPage(); y = 20; }
 
     // ── SIGNATURE ─────────────────────────────────────────────────────────────
     const sigY   = y;

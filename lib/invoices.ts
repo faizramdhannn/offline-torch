@@ -11,7 +11,7 @@ import type { UserRow } from "./users";
 let schemaReady: Promise<void> | null = null;
 export function ensureInvoiceSchema(): Promise<void> {
   if (!schemaReady) {
-    schemaReady = ensureOnce("invoices", "v4", async () => {
+    schemaReady = ensureOnce("invoices", "v5", async () => {
       await sql`
         CREATE TABLE IF NOT EXISTS invoice_master (
           id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
@@ -68,6 +68,7 @@ export function ensureInvoiceSchema(): Promise<void> {
       await sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pph21_amount NUMERIC NOT NULL DEFAULT 0`;
       await sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS ppn_by_customer BOOLEAN NOT NULL DEFAULT false`; // PPN disetor customer → dikurangi dari pembayaran
       await sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pph_by_customer BOOLEAN NOT NULL DEFAULT true`; // PPh 22 dipotong customer (bawaan, sama dengan dokumen lama)
+      await sql`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS show_bank BOOLEAN NOT NULL DEFAULT false`; // tampilkan no. rekening transfer di dokumen (lib/invoiceBank.ts)
       await sql`CREATE INDEX IF NOT EXISTS invoices_owner_idx ON invoices (created_by, created_at DESC)`;
       await sql`CREATE INDEX IF NOT EXISTS invoices_status_idx ON invoices (status)`;
       await sql`CREATE INDEX IF NOT EXISTS invoices_number_idx ON invoices (invoice_number)`;
@@ -109,7 +110,7 @@ export function ensureInvoiceSchema(): Promise<void> {
 const SELECT_INVOICE = `
   invoice_id, invoice_number, doc_type, invoice_date, customer_name, customer_address,
   subtotal::float8 AS subtotal, tax_percent::float8 AS tax_percent, tax_amount::float8 AS tax_amount, grand_total::float8 AS grand_total,
-  pph21_percent::float8 AS pph21_percent, pph21_amount::float8 AS pph21_amount, ppn_by_customer, pph_by_customer, amount_in_words, status, tax_mode, use_signature, signature_store, signature_pic,
+  pph21_percent::float8 AS pph21_percent, pph21_amount::float8 AS pph21_amount, ppn_by_customer, pph_by_customer, amount_in_words, status, tax_mode, use_signature, show_bank, signature_store, signature_pic,
   created_by, created_at, updated_by, updated_at, submitted_by, submitted_at, approved_by, approved_at,
   reject_note, rejected_by, rejected_at, void_note, voided_by, voided_at`;
 
@@ -117,7 +118,7 @@ export interface InvoiceRow {
   invoice_id: string; invoice_number: string; doc_type: string; invoice_date: string;
   customer_name: string; customer_address: string;
   subtotal: number; tax_percent: number; tax_amount: number; grand_total: number; pph21_percent: number; pph21_amount: number; ppn_by_customer: boolean; pph_by_customer: boolean; amount_in_words: string;
-  status: InvoiceStatus; tax_mode: string; use_signature: boolean; signature_store: string; signature_pic: string;
+  status: InvoiceStatus; tax_mode: string; use_signature: boolean; show_bank: boolean; signature_store: string; signature_pic: string;
   created_by: string; created_at: string; updated_by: string; updated_at: string;
   submitted_by: string; submitted_at: string | null; approved_by: string; approved_at: string | null;
   reject_note: string; rejected_by: string; rejected_at: string | null;
@@ -185,6 +186,7 @@ export interface InvoiceInput {
   ppn_by_customer?: boolean; // PPN disetor customer (dikurangi dari pembayaran)
   pph_by_customer?: boolean; // PPh 22 disetor/dipotong customer (dikurangi dari pembayaran)
   use_signature?: boolean;
+  show_bank?: boolean; // tampilkan no. rekening transfer
   signature_store?: string;
   signature_pic?: string;
   items?: { product_name: string; variant?: string; qty: number; unit_price: number }[];
@@ -192,7 +194,7 @@ export interface InvoiceInput {
 
 export interface NormalizedInvoice {
   doc_type: "invoice" | "quotation"; invoice_number: string; invoice_date: string; customer_name: string; customer_address: string;
-  tax_percent: number; pph21_percent: number; pph21_amount: number; ppn_by_customer: boolean; pph_by_customer: boolean; use_signature: boolean; signature_store: string; signature_pic: string;
+  tax_percent: number; pph21_percent: number; pph21_amount: number; ppn_by_customer: boolean; pph_by_customer: boolean; use_signature: boolean; show_bank: boolean; signature_store: string; signature_pic: string;
   items: { product_name: string; variant: string; qty: number; unit_price: number; total_price: number }[];
   subtotal: number; tax_amount: number; grand_total: number; amount_in_words: string;
 }
@@ -224,6 +226,7 @@ export function normalizeInput(b: InvoiceInput): { ok: true; v: NormalizedInvoic
       doc_type, invoice_number, invoice_date, customer_name,
       customer_address: p.customer_address,
       tax_percent, pph21_percent, pph21_amount, ppn_by_customer, pph_by_customer, use_signature: p.use_signature,
+      show_bank: p.show_bank,
       signature_store: p.signature_store,
       signature_pic: p.signature_pic,
       items, subtotal, tax_amount, grand_total, amount_in_words: terbilang(net),
@@ -254,9 +257,9 @@ export async function createInvoice(v: NormalizedInvoice, by: string): Promise<s
   const id = `${Date.now()}${Math.floor(Math.random() * 100).toString().padStart(2, "0")}`;
   await sql`
     INSERT INTO invoices (invoice_id, invoice_number, doc_type, invoice_date, customer_name, customer_address, subtotal, tax_percent, tax_amount, grand_total, pph21_percent, pph21_amount, ppn_by_customer, pph_by_customer,
-                          amount_in_words, status, tax_mode, use_signature, signature_store, signature_pic, created_by, updated_by)
+                          amount_in_words, status, tax_mode, use_signature, show_bank, signature_store, signature_pic, created_by, updated_by)
     VALUES (${id}, ${v.doc_type === "quotation" ? "" : v.invoice_number}, ${v.doc_type}, ${v.invoice_date}, ${v.customer_name}, ${v.customer_address},
-            ${v.subtotal}, ${v.tax_percent}, ${v.tax_amount}, ${v.grand_total}, ${v.pph21_percent}, ${v.pph21_amount}, ${v.ppn_by_customer}, ${v.pph_by_customer}, ${v.amount_in_words}, 'draft', 'inclusive', ${v.use_signature},
+            ${v.subtotal}, ${v.tax_percent}, ${v.tax_amount}, ${v.grand_total}, ${v.pph21_percent}, ${v.pph21_amount}, ${v.ppn_by_customer}, ${v.pph_by_customer}, ${v.amount_in_words}, 'draft', 'inclusive', ${v.use_signature}, ${v.show_bank},
             ${v.signature_store}, ${v.signature_pic}, ${by}, ${by})`;
   await writeItems(id, v.items);
   await addEvent(id, "created", by, "", "draft");
@@ -268,7 +271,7 @@ export async function updateInvoice(id: string, v: NormalizedInvoice, by: string
   await sql`
     UPDATE invoices SET invoice_number = ${v.doc_type === "quotation" ? "" : v.invoice_number}, doc_type = ${v.doc_type}, invoice_date = ${v.invoice_date},
       customer_name = ${v.customer_name}, customer_address = ${v.customer_address}, subtotal = ${v.subtotal}, tax_percent = ${v.tax_percent},
-      tax_amount = ${v.tax_amount}, grand_total = ${v.grand_total}, pph21_percent = ${v.pph21_percent}, pph21_amount = ${v.pph21_amount}, ppn_by_customer = ${v.ppn_by_customer}, pph_by_customer = ${v.pph_by_customer}, amount_in_words = ${v.amount_in_words}, tax_mode = 'inclusive', use_signature = ${v.use_signature},
+      tax_amount = ${v.tax_amount}, grand_total = ${v.grand_total}, pph21_percent = ${v.pph21_percent}, pph21_amount = ${v.pph21_amount}, ppn_by_customer = ${v.ppn_by_customer}, pph_by_customer = ${v.pph_by_customer}, amount_in_words = ${v.amount_in_words}, tax_mode = 'inclusive', use_signature = ${v.use_signature}, show_bank = ${v.show_bank},
       signature_store = ${v.signature_store}, signature_pic = ${v.signature_pic}, updated_by = ${by}, updated_at = now()
     WHERE invoice_id = ${id}`;
   await writeItems(id, v.items);

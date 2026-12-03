@@ -4,6 +4,7 @@ import { sessionUser } from '@/lib/authz';
 import { actorOf, getMaster, getVisibleInvoice } from '@/lib/invoices';
 import { displayItems, paymentBreakdown } from '@/lib/invoiceTax';
 import { fitBox, imageSize } from '@/lib/imageSize';
+import { BANK_LINES } from '@/lib/invoiceBank';
 import {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
   ImageRun, AlignmentType, BorderStyle, WidthType, ShadingType, VerticalAlign,
@@ -373,6 +374,14 @@ async function handlePOST(request: NextRequest) {
           new TextRun({ text: invoice.amount_in_words, italics: true, size: 17, font: 'Times', color: AMBER_TEXT }),
         ],
       }));
+    }
+
+    // ── NO. REKENING ──────────────────────────────────────────────────────────
+    if (invoice.show_bank) {
+      BANK_LINES.forEach((line, i) => children.push(new Paragraph({
+        spacing: { before: i === 0 ? 160 : 0, after: 20 },
+        children: [new TextRun({ text: line, bold: i > 0, size: 17, font: 'Times' })],
+      })));
     }
 
     // ── SIGNATURE ────────────────────────────────────────────────────────────
