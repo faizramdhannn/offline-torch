@@ -32,6 +32,8 @@ import { DropZone } from "@/components/request-tracking/DropZone";
 import { ExpeditionBadge, CopyButton, TypeReasonBadge } from "@/components/request-tracking/DomainBadges";
 import { FieldLabel, FieldHint, inputClass, FormDivider } from "@/components/request-tracking/FormField";
 import { compressImageFile } from "@/lib/compressImage";
+import { DOC_TYPE, ORDER_TYPES, TYPE_REASONS, detailLabel, validateTypeDetail } from "@/lib/shipmentType";
+import { OrderLinkButton } from "@/components/request-tracking/OrderLinkButton";
 
 interface TrackingItem {
   id: string;
@@ -72,21 +74,6 @@ const EXPEDITION_LOGO: Record<string, string> = {
   SiCepat: "/Logo Sicepat.png",
   Lion: "/Logo Lion.png",
 };
-
-const TYPE_REASONS = ["Order", "Retur", "Request Product", "Free Gift", "Sending Document"];
-const REQUIRES_SALES_ORDER = ["Order", "Retur", "Request Product", "Free Gift"];
-
-function validateSalesOrder(typeReason: string, salesOrder: string): string {
-  if (!REQUIRES_SALES_ORDER.includes(typeReason)) return "";
-  if (!salesOrder.trim()) return "No. Sales Order wajib diisi untuk tipe ini";
-  const val = salesOrder.trim();
-  const valid =
-    /^#\d+$/.test(val) ||
-    /^MAT-MR/i.test(val) ||
-    /^MAT-STE/i.test(val);
-  if (!valid) return "Format: #angka, MAT-MR..., atau MAT-STE...";
-  return "";
-}
 
 function formatStoreAddress(s: StoreAddress): string {
   return [s.store_location, s.phone_number, s.address].filter(Boolean).join("\n");
@@ -375,7 +362,7 @@ export default function RequestTrackingPage() {
     }
     const err = validateReceiver(form.receiver);
     if (err) { showMessage(err, "error"); return; }
-    const soErr = validateSalesOrder(form.type_reason, form.sales_order);
+    const soErr = validateTypeDetail(form.type_reason, form.sales_order);
     if (soErr) { setSalesOrderError(soErr); showMessage(soErr, "error"); return; }
 
     setSubmitting(true);
@@ -430,9 +417,12 @@ export default function RequestTrackingPage() {
 
   const handleEdit = async () => {
     if (!selectedItem) return;
+    if (!editForm.date || !editForm.assigned_to || !editForm.expedition || !editForm.sender || !editForm.receiver || !editForm.weight || !editForm.reason || !editForm.type_reason) {
+      showMessage("Semua field wajib diisi", "error"); return;
+    }
     const err = validateReceiver(editForm.receiver);
     if (err) { showMessage(err, "error"); return; }
-    const soErr = validateSalesOrder(editForm.type_reason, editForm.sales_order);
+    const soErr = validateTypeDetail(editForm.type_reason, editForm.sales_order);
     if (soErr) { setEditSalesOrderError(soErr); showMessage(soErr, "error"); return; }
 
     setSubmitting(true);
@@ -574,7 +564,7 @@ export default function RequestTrackingPage() {
   const handleExport = () => {
     const headers = [
       "ID", "Tanggal", "Assigned To", "Ekspedisi", "Pengirim", "Penerima", "Berat (kg)",
-      "Tipe", "Sales Order", "Alasan", "No. Resi", "Status", "Request By", "Update By",
+      "Tipe", "Sales Order / Kirim Apa", "Alasan", "No. Resi", "Status", "Request By", "Update By",
     ];
     const escapeCsv = (val: string) => `"${(val || "").replace(/"/g, '""').replace(/\n/g, " ")}"`;
     const rows = filteredData.map((d) => [
@@ -606,7 +596,7 @@ export default function RequestTrackingPage() {
     soErr: string,
     setSoErr: (v: string) => void,
   ) => (
-    <div className="grid grid-cols-2 gap-4 items-start">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
       <div>
         <FieldLabel required>Tipe Pengiriman</FieldLabel>
         <select
@@ -618,18 +608,36 @@ export default function RequestTrackingPage() {
           {TYPE_REASONS.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
-      {REQUIRES_SALES_ORDER.includes(f.type_reason) && (
+      {ORDER_TYPES.includes(f.type_reason) && (
         <div>
-          <FieldLabel required>No. Sales Order</FieldLabel>
+          <FieldLabel required>{detailLabel(f.type_reason)}</FieldLabel>
+          <div className="flex items-center gap-1">
+            <input
+              type="text"
+              value={f.sales_order}
+              onChange={(e) => { setF({ ...f, sales_order: e.target.value }); setSoErr(""); }}
+              onBlur={() => setSoErr(validateTypeDetail(f.type_reason, f.sales_order))}
+              placeholder="#12345 / MAT-MR... / MAT-STE..."
+              className={inputClass(!!soErr)}
+            />
+            <OrderLinkButton type={f.type_reason} value={f.sales_order} />
+          </div>
+          <FieldHint error={soErr} hint="Format: #angka, MAT-MR..., atau MAT-STE..." />
+        </div>
+      )}
+      {f.type_reason === DOC_TYPE && (
+        <div className="sm:col-span-2">
+          <FieldLabel required>{detailLabel(f.type_reason)}</FieldLabel>
           <input
             type="text"
             value={f.sales_order}
+            maxLength={200}
             onChange={(e) => { setF({ ...f, sales_order: e.target.value }); setSoErr(""); }}
-            onBlur={() => setSoErr(validateSalesOrder(f.type_reason, f.sales_order))}
-            placeholder="#12345 / MAT-MR... / MAT-STE..."
+            onBlur={() => setSoErr(validateTypeDetail(f.type_reason, f.sales_order))}
+            placeholder="Misal: kontrak sewa, faktur, surat jalan..."
             className={inputClass(!!soErr)}
           />
-          <FieldHint error={soErr} hint="Format: #angka, MAT-MR..., atau MAT-STE..." />
+          <FieldHint error={soErr} hint="Tulis dokumen yang dikirim" />
         </div>
       )}
     </div>
@@ -957,12 +965,12 @@ export default function RequestTrackingPage() {
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <FieldLabel>Tanggal</FieldLabel>
+                  <FieldLabel required>Tanggal</FieldLabel>
                   <input type="date" value={editForm.date} onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
                     className={inputClass()} />
                 </div>
                 <div>
-                  <FieldLabel>Assigned To</FieldLabel>
+                  <FieldLabel required>Assigned To</FieldLabel>
                   <select value={editForm.assigned_to} onChange={(e) => setEditForm({ ...editForm, assigned_to: e.target.value })}
                     className={inputClass()}>
                     <option value="">Pilih assignee</option>
@@ -972,7 +980,7 @@ export default function RequestTrackingPage() {
               </div>
 
               <div>
-                <FieldLabel>Ekspedisi</FieldLabel>
+                <FieldLabel required>Ekspedisi</FieldLabel>
                 <div className="flex gap-3">
                   {EXPEDITIONS.map((exp) => {
                     const isSelected = editForm.expedition === exp;
@@ -990,7 +998,7 @@ export default function RequestTrackingPage() {
               <FormDivider />
 
               <div>
-                <FieldLabel>Pengirim (Store)</FieldLabel>
+                <FieldLabel required>Pengirim (Store)</FieldLabel>
                 <select value={editForm.sender} onChange={(e) => handleSenderChange(e.target.value, true)}
                   className={inputClass()}>
                   <option value="">Pilih store pengirim</option>
@@ -1006,7 +1014,7 @@ export default function RequestTrackingPage() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <FieldLabel>Penerima</FieldLabel>
+                  <FieldLabel required>Penerima</FieldLabel>
                   <div className="flex gap-0.5 bg-gray-100 rounded-lg p-0.5">
                     <button type="button"
                       onClick={() => { setEditReceiverMode("dropdown"); setEditForm({ ...editForm, receiver: "" }); setEditReceiverStore(""); }}
@@ -1064,13 +1072,13 @@ export default function RequestTrackingPage() {
 
               <div className="grid grid-cols-[80px_1fr] gap-4 items-start">
                 <div>
-                  <FieldLabel>Berat (kg)</FieldLabel>
+                  <FieldLabel required>Berat (kg)</FieldLabel>
                   <input type="number" min="1" step="1" value={editForm.weight}
                     onChange={(e) => setEditForm({ ...editForm, weight: e.target.value })}
                     className={inputClass()} />
                 </div>
                 <div>
-                  <FieldLabel>Alasan / Keterangan</FieldLabel>
+                  <FieldLabel required>Alasan / Keterangan</FieldLabel>
                   <textarea value={editForm.reason} onChange={(e) => setEditForm({ ...editForm, reason: e.target.value })} rows={2}
                     placeholder="Misal: Order WAG, Retur barang rusak..."
                     className={`${inputClass()} resize-none`} />
@@ -1129,8 +1137,9 @@ export default function RequestTrackingPage() {
                     <div className="flex items-center gap-1.5">
                       <TypeReasonBadge typeReason={selectedItem.type_reason} />
                       {selectedItem.sales_order && (
-                        <span className="font-mono text-[11px] text-gray-600">{selectedItem.sales_order}</span>
+                        <span className="truncate font-mono text-[11px] text-gray-600">{selectedItem.sales_order}</span>
                       )}
+                      <OrderLinkButton type={selectedItem.type_reason} value={selectedItem.sales_order} />
                     </div>
                   )}
                 </div>

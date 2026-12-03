@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, Pencil, Image as ImageIcon, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RESULT_STATUS_OPTIONS, StatusSelectButton } from "./DomainBadges";
+import { CanvasserPicker, type TaftOption } from "./CanvasserPicker";
 
 // ── Shared field helpers (scoped to this module) ─────────────────────────────
 
@@ -51,6 +52,8 @@ interface EntryModalProps {
   hasExistingImages: boolean;
   formData: EntryFormData;
   submitting: boolean;
+  store: string;
+  tafts: TaftOption[];
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
   onChange: (updated: EntryFormData) => void;
@@ -66,6 +69,8 @@ export function EntryModal({
   hasExistingImages,
   formData,
   submitting,
+  store,
+  tafts,
   onClose,
   onSubmit,
   onChange,
@@ -165,15 +170,9 @@ export function EntryModal({
                       required
                     />
                   </div>
-                  <div>
+                  <div className="order-last col-span-2">
                     <FieldLabel required>Canvasser</FieldLabel>
-                    <input
-                      type="text"
-                      value={formData.canvasser}
-                      onChange={(e) => set({ canvasser: e.target.value })}
-                      className={inputClass()}
-                      required
-                    />
+                    <CanvasserPicker value={formData.canvasser} store={store} tafts={tafts} onChange={(canvasser) => onChange({ ...formData, canvasser })} />
                   </div>
                   <div>
                     <FieldLabel required>Visit Date</FieldLabel>

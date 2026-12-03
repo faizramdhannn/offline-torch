@@ -9,6 +9,7 @@ import { getSheetData, appendSheetData, updateSheetRow, deleteSheetRows } from '
 import { uploadToGoogleDrive } from '@/lib/drive';
 import { notifyUser } from '@/lib/notifications';
 import { canSeeShipment } from '@/lib/shipmentVisibility';
+import { validateTypeDetail } from '@/lib/shipmentType';
 
 async function extractTextFromPdf(pdfBuffer: Buffer): Promise<string> {
   try {
@@ -139,6 +140,8 @@ async function handlePOST(request: NextRequest) {
     if (!date || !assigned_to || !expedition || !sender || !receiver || !weight || !reason || !type_reason || !request_by) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
+    const detailError = validateTypeDetail(type_reason, sales_order ?? '');
+    if (detailError) return NextResponse.json({ error: detailError }, { status: 400 });
 
     const id = Date.now().toString();
     const now = new Date().toISOString();
@@ -224,6 +227,11 @@ async function handlePUT(request: NextRequest) {
     }
 
     const existing = data[idx];
+    // Hanya saat tipe/isinya diubah (upload resi & toggle proses pada data lama tidak ikut ditolak).
+    if (type_reason != null || sales_order != null) {
+      const detailError = validateTypeDetail(type_reason ?? existing.type_reason ?? '', sales_order ?? existing.sales_order ?? '');
+      if (detailError) return NextResponse.json({ error: detailError }, { status: 400 });
+    }
     const rowIndex = idx + 2;
     const now = new Date().toISOString();
 

@@ -8,6 +8,8 @@ import { Download, X, Calendar, Lightbulb } from "lucide-react";
 import { RESULT_STATUS_OPTIONS, STATUS_META } from "./DomainBadges";
 import { Canvasing } from "@/types";
 import { chartTooltipStyle, chartAxisTick, chartGridStroke } from "@/components/shared/chartStyles";
+import { canvasserStats, type Taft } from "@/lib/canvassers";
+import { CanvasserRanking } from "./CanvasserRanking";
 import { buildWeekly, groupBy, buildInsights, tally, type NamedTally } from "@/lib/canvasingReport";
 
 // Warna cerita: hijau = berhasil, biru = masih berjalan, merah muda = gugur (Reject/Cancel)
@@ -99,6 +101,7 @@ const Empty = () => <div className="flex h-40 items-center justify-center text-s
 
 interface ReportViewProps {
   filteredData: Canvasing[];
+  tafts: Taft[];
   dateFrom: string;
   dateTo: string;
   onDateFromChange: (v: string) => void;
@@ -114,6 +117,7 @@ interface ReportViewProps {
  */
 export function ReportView({
   filteredData,
+  tafts,
   dateFrom,
   dateTo,
   onDateFromChange,
@@ -126,7 +130,7 @@ export function ReportView({
   const weekly = buildWeekly(filteredData);
   const stores = groupBy(filteredData, "store", toTitleCase);
   const categories = groupBy(filteredData, "category", (s) => s, 8);
-  const canvassers = groupBy(filteredData, "canvasser", toTitleCase, 8);
+  const canvassers = canvasserStats(filteredData, tafts);
   const overall = tally(filteredData);
   const insights = buildInsights(filteredData, { weekly, stores, categories: groupBy(filteredData, "category"), canvassers });
   const statusRows = RESULT_STATUS_OPTIONS.map((st) => ({
@@ -273,13 +277,16 @@ export function ReportView({
         </Card>
       </div>
 
-      {/* Kategori & canvasser */}
-      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="mb-4">
+        <Card title="Canvasser teraktif" subtitle="Dihitung per orang: kunjungan tim masuk ke setiap anggotanya, jadi jumlahnya bisa lebih besar dari total kunjungan">
+          <CanvasserRanking people={canvassers} toTitleCase={toTitleCase} />
+        </Card>
+      </div>
+
+      {/* Kategori */}
+      <div className="mb-4">
         <Card title="Kategori prospek teratas" subtitle="8 kategori dengan kunjungan terbanyak">
           {categories.length > 0 ? (<><StackedBars data={categories} /><Legend3 /></>) : <Empty />}
-        </Card>
-        <Card title="Canvasser teraktif" subtitle="8 canvasser dengan kunjungan terbanyak">
-          {canvassers.length > 0 ? (<><StackedBars data={canvassers} /><Legend3 /></>) : <Empty />}
         </Card>
       </div>
 

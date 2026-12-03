@@ -5,6 +5,7 @@ import { scopedParams } from "@/lib/authz";
 import { NextRequest, NextResponse } from 'next/server';
 import { getSheetData, appendSheetData, updateSheetRow, deleteSheetRows } from '@/lib/sheets';
 import { uploadToGoogleDrive } from '@/lib/drive';
+import { MAX_CANVASSERS, splitNames } from '@/lib/canvassers';
 
 // Akun Store/Merchant hanya boleh mengubah/menghapus entri tokonya sendiri (kolom store = user_name);
 // akun lain (admin/pengelola) bebas. Ditegakkan di server — tombol di UI hanya soal tampilan.
@@ -15,6 +16,12 @@ async function forbiddenFor(request: NextRequest, entryStore: string): Promise<N
     return NextResponse.json({ error: 'Anda hanya bisa mengubah entri toko sendiri' }, { status: 403 });
   }
   return null;
+}
+
+// Canvasser dipilih dari daftar Taft: 1–4 orang, dipisah " & ".
+function badCanvasser(value: string): NextResponse | null {
+  const n = splitNames(value || '').length;
+  return n >= 1 && n <= MAX_CANVASSERS ? null : NextResponse.json({ error: `Canvasser wajib diisi 1–${MAX_CANVASSERS} orang` }, { status: 400 });
 }
 
 async function handleGET(request: NextRequest) {
@@ -75,6 +82,8 @@ async function handlePOST(request: NextRequest) {
     const result_status = formData.get('result_status') as string;
     const notes = formData.get('notes') as string;
     const username = actorName(request);
+    const invalid = badCanvasser(canvasser);
+    if (invalid) return invalid;
     
     // Handle multiple files
     const files: File[] = [];
@@ -158,6 +167,9 @@ async function handlePUT(request: NextRequest) {
       if (file) files.push(file);
       fileIndex++;
     }
+
+    const invalid = badCanvasser(canvasser);
+    if (invalid) return invalid;
 
     // Get existing entry
     const entries = await getSheetData('canvasing_store', { skipCache: true });

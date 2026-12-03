@@ -15,6 +15,8 @@ import {
   DetailNotFound,
 } from "@/components/shared/DetailShell";
 import { compressImageFile } from "@/lib/compressImage";
+import { detailLabel } from "@/lib/shipmentType";
+import { OrderLinkButton } from "@/components/request-tracking/OrderLinkButton";
 
 interface TrackingItem {
   id: string;
@@ -178,7 +180,15 @@ export default function RequestTrackingDetailPage() {
       <DetailSection title="Detail Tambahan">
         <DetailField label="Alasan" value={item.reason} />
         <DetailField label="Tipe Alasan" value={item.type_reason} />
-        <DetailField label="Sales Order" value={item.sales_order} />
+        <DetailField
+          label={detailLabel(item.type_reason)}
+          value={item.sales_order ? (
+            <span className="inline-flex items-center gap-1">
+              {item.sales_order}
+              <OrderLinkButton type={item.type_reason} value={item.sales_order} />
+            </span>
+          ) : "-"}
+        />
         <DetailField label="No. Resi" value={item.tracking_number} />
         <DetailField
           label="Link Resi"

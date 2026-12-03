@@ -3,7 +3,7 @@
 import { askConfirm } from "@/lib/dialog";
 import { useSessionGuard } from "@/hooks/useSessionGuard";
 import { useSortableTable } from "@/hooks/useSortableTable";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Popup from "@/components/Popup";
 import { Canvasing } from "@/types";
@@ -23,6 +23,9 @@ import { DetailPopup } from "@/components/canvasing/DetailPopup";
 import { compressImageFile } from "@/lib/compressImage";
 import { EntryModal, EntryFormData } from "@/components/canvasing/EntryModal";
 import { ReportView, buildReportData } from "@/components/canvasing/ReportView";
+import type { TaftOption } from "@/components/canvasing/CanvasserPicker";
+import { canvasserStats, normalizeCanvasser } from "@/lib/canvassers";
+import { periodRange, todayWib } from "@/lib/storeReport";
 import { EmptyState } from "@/components/canvasing/EmptyState";
 import { TableSkeletonRows } from "@/components/canvasing/LoadingSkeleton";
 import { Button } from "@/components/shared/Button";
@@ -76,6 +79,9 @@ const EMPTY_FORM: EntryFormData = {
 
 const ITEMS_PER_PAGE = 20;
 
+// Filter awal = bulan berjalan (WIB).
+const thisMonth = () => periodRange("this_month", todayWib());
+
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function CanvasingPage() {
@@ -85,7 +91,10 @@ export default function CanvasingPage() {
   const [user, setUser] = useState<any>(null);
 
   // Data
-  const [data, setData] = useState<Canvasing[]>([]);
+  const [rawData, setData] = useState<Canvasing[]>([]);
+  const [tafts, setTafts] = useState<TaftOption[]>([]);
+  // Nama canvasser diseragamkan dengan master Taft supaya daftar, pencarian, report, dan ekspor konsisten.
+  const data = useMemo(() => rawData.map((r) => ({ ...r, canvasser: normalizeCanvasser(r.canvasser, r.store, tafts) })), [rawData, tafts]);
   const [filteredData, setFilteredData] = useState<Canvasing[]>([]);
   const [loading, setLoading] = useState(true);
   const [isOwner, setIsOwner] = useState(false);
@@ -109,8 +118,8 @@ export default function CanvasingPage() {
   const [storeFilter, setStoreFilter] = useState<string[]>(
     searchParams.get("store")?.split(",").filter(Boolean) ?? []
   );
-  const [dateFrom, setDateFrom] = useState(searchParams.get("from") ?? "");
-  const [dateTo, setDateTo] = useState(searchParams.get("to") ?? "");
+  const [dateFrom, setDateFrom] = useState(searchParams.get("from") ?? thisMonth().from);
+  const [dateTo, setDateTo] = useState(searchParams.get("to") ?? thisMonth().to);
   const [showStoreDropdown, setShowStoreDropdown] = useState(false);
 
   // Modal / popup state
@@ -150,6 +159,10 @@ export default function CanvasingPage() {
     if (!parsedUser.canvasing) { router.push("/dashboard"); return; }
     setUser(parsedUser);
     fetchData(parsedUser.user_name);
+    fetch("/api/canvasing/taft")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => setTafts(j.tafts || []))
+      .catch(() => showMessage("Gagal memuat daftar Taft", "error"));
   }, []);
 
   // ── Re-filter whenever inputs change ────────────────────────────────────────
@@ -208,7 +221,6 @@ export default function CanvasingPage() {
         return dateB - dateA;
       });
       setData(sorted);
-      setFilteredData(sorted);
       if (result.isOwner) {
         setStoreFilter([result.storeName]);
       } else {
@@ -273,10 +285,9 @@ export default function CanvasingPage() {
   const resetFilters = () => {
     setSearchQuery("");
     setStatusFilter([]);
-    setDateFrom("");
-    setDateTo("");
+    setDateFrom(thisMonth().from);
+    setDateTo(thisMonth().to);
     if (!isOwner) setStoreFilter([]);
-    setFilteredData(data);
     setCurrentPage(1);
   };
 
@@ -314,6 +325,7 @@ export default function CanvasingPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.canvasser) { showMessage("Pilih canvasser terlebih dahulu", "error"); return; }
     setSubmitting(true);
     try {
       const form = new FormData();
@@ -436,6 +448,10 @@ export default function CanvasingPage() {
     const ws = XLSX.utils.json_to_sheet(reportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Canvasing Report");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(canvasserStats(filteredData, tafts).map((p) => ({
+      Canvasser: p.name, Store: p.stores.map(toTitleCase).join(", "), Kunjungan: p.total, "Hari aktif": p.days,
+      Sendiri: p.solo, Tim: p.team, Deal: p.deal, "Masih berjalan": p.pipeline, Gugur: p.lost,
+    }))), "Canvasser");
     XLSX.writeFile(wb, `canvasing_report_${todayISO()}.xlsx`);
     logActivity("GET", "Exported canvasing report to Excel");
   };
@@ -445,8 +461,8 @@ export default function CanvasingPage() {
   const activeFilterCount = [
     statusFilter.length > 0,
     !isOwner && storeFilter.length > 0,
-    !!dateFrom,
-    !!dateTo,
+    dateFrom !== thisMonth().from,
+    dateTo !== thisMonth().to,
     !!searchQuery,
   ].filter(Boolean).length;
 
@@ -644,6 +660,7 @@ export default function CanvasingPage() {
         {viewMode === "report" && (
           <ReportView
             filteredData={filteredData}
+            tafts={tafts}
             dateFrom={dateFrom}
             dateTo={dateTo}
             onDateFromChange={setDateFrom}
@@ -673,6 +690,8 @@ export default function CanvasingPage() {
         hasExistingImages={!!(editingEntry?.image_url)}
         formData={formData}
         submitting={submitting}
+        store={editingEntry ? editingEntry.store : isOwner ? storeName : user.user_name}
+        tafts={tafts}
         onClose={handleCloseModal}
         onSubmit={handleSubmit}
         onChange={setFormData}

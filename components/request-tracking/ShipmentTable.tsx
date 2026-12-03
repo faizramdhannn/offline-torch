@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import { MessageCircle, ExternalLink, Pencil, Trash2, Upload } from "lucide-react";
 import { ExpeditionBadge, TypeReasonBadge, ShipmentStatusBadge, CopyButton, CheckResiButton, ProcessToggle } from "./DomainBadges";
 import { cn } from "@/lib/utils";
+import { OrderLinkButton } from "./OrderLinkButton";
 import { thClass, tdClass } from "@/components/shared/tableStyles";
 import { SortableTh } from "@/components/shared/SortableTh";
 import type { SortDirection } from "@/hooks/useSortableTable";
@@ -89,7 +90,7 @@ export function ShipmentTable({
               <SortableTh label="Penerima" active={sortKey === "receiver"} dir={sortDir} onClick={() => onSortToggle?.("receiver")} className={thClass} />
               <SortableTh label="No. Resi" active={sortKey === "tracking_number"} dir={sortDir} onClick={() => onSortToggle?.("tracking_number")} className={thClass} />
               <SortableTh label="Tipe" active={sortKey === "type_reason"} dir={sortDir} onClick={() => onSortToggle?.("type_reason")} className={thClass} />
-              <SortableTh label="Sales Order" active={sortKey === "sales_order"} dir={sortDir} onClick={() => onSortToggle?.("sales_order")} className={thClass} />
+              <SortableTh label="No. Order / Isi" active={sortKey === "sales_order"} dir={sortDir} onClick={() => onSortToggle?.("sales_order")} className={thClass} />
               {canEdit && <SortableTh label="Request By" active={sortKey === "request_by"} dir={sortDir} onClick={() => onSortToggle?.("request_by")} className={thClass} />}
               <th className={thClass}>Status</th>
               {(canEdit || canUpload) && <th className={cn(thClass, "text-center")}>Proses</th>}
@@ -158,11 +159,14 @@ export function ShipmentTable({
                   </td>
 
                   {/* Sales Order */}
-                  <td className={cn(tdClass, "max-w-[80px] truncate")}>
+                  <td className={cn(tdClass, "max-w-[130px]")}>
                     {item.sales_order ? (
-                      <span className="font-mono text-[10px] text-gray-600">
-                        {hasActiveSearch ? highlightText(item.sales_order, searchQuery) : item.sales_order}
-                      </span>
+                      <div className="flex items-center gap-0.5">
+                        <span className="truncate font-mono text-[10px] text-gray-600" title={item.sales_order}>
+                          {hasActiveSearch ? highlightText(item.sales_order, searchQuery) : item.sales_order}
+                        </span>
+                        <OrderLinkButton type={item.type_reason} value={item.sales_order} />
+                      </div>
                     ) : (
                       <span className="text-gray-300">—</span>
                     )}
@@ -270,7 +274,12 @@ export function ShipmentTable({
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <TypeReasonBadge typeReason={item.type_reason} />
-                {item.sales_order && <span className="font-mono text-[11px] text-gray-500">{item.sales_order}</span>}
+                {item.sales_order && (
+                  <span className="flex min-w-0 max-w-full items-center gap-1">
+                    <span className="truncate font-mono text-[11px] text-gray-500">{item.sales_order}</span>
+                    <OrderLinkButton type={item.type_reason} value={item.sales_order} />
+                  </span>
+                )}
                 <span className="text-[11px] text-gray-400">{item.date}</span>
                 <span className="text-[11px] text-gray-400">· {item.weight} kg</span>
               </div>

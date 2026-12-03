@@ -55,6 +55,14 @@ describe("aturan akses /api", () => {
     expect(rule("/api/stock/import", "POST").any).toEqual(["stock_import"]);
   });
 
+  it("traffic pengunjung report Survey Store hanya untuk report_store", () => {
+    expect(rule("/api/traffic-store/visitors").any).toEqual(["report_store"]);
+  });
+
+  it("daftar Taft canvasing butuh izin canvasing", () => {
+    expect(rule("/api/canvasing/taft").any).toEqual(["canvasing"]);
+  });
+
   it("prefix tidak bocor ke nama yang mirip (/api/profile vs /api/profiles)", () => {
     expect(rule("/api/profile").prefix).toBe("/api/profile");
     expect(rule("/api/profiles").prefix).toBe("/api/profiles");

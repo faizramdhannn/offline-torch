@@ -80,6 +80,7 @@ const SPREADSHEET_MAP: Record<string, string> = {
   voucher_list: process.env.SPREADSHEET_VOUCHER || "",
   master_bundling: process.env.SPREADSHEET_BUNDLING || "",
   canvasing_store: process.env.SPREADSHEET_STORE || "",
+  Master_All_Taft: process.env.SPREADSHEET_ATTENDANCE || "",
   online_catalog: process.env.SPREADSHEET_CATALOG || "",
   clearance_catalog: process.env.SPREADSHEET_CATALOG || "",
   jastiper_catalog: process.env.SPREADSHEET_CATALOG || "",

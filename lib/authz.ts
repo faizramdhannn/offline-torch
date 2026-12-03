@@ -99,6 +99,7 @@ export const RULES: Rule[] = [
   // ── Export / import / hapus ──
   need("/api/petty-cash/export-doc", ["petty_cash_export"]),
   need("/api/canvasing/export-doc", ["canvasing_export"]),
+  need("/api/canvasing/taft", ["canvasing"]),
   need("/api/stock/import", ["stock_import"]),
   need("/api/stock/javelin-refresh", ["stock_refresh_javelin"]),
   need("/api/import", ["order_report_import"]),
@@ -159,6 +160,7 @@ export const RULES: Rule[] = [
     privileged: [{ param: "hasReportAccess", any: ["stock_opname_report"] }],
   }),
   need("/api/traffic-store", ["traffic_store", "report_store"]),
+  need("/api/traffic-store/visitors", ["report_store"]),
   need("/api/voucher", ["voucher"]),
   need("/api/affiliate", ["affiliate_view"]),
   need("/api/bulk", ["bulk_order", "bulk_order_all"]),
