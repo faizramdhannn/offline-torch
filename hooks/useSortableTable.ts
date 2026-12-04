@@ -4,7 +4,10 @@ import { useMemo, useState } from "react";
 
 export type SortDirection = "asc" | "desc";
 
-function compareValues(a: unknown, b: unknown): number {
+export function compareValues(a: unknown, b: unknown): number {
+  // Tanggal "yyyy-mm-dd…" dibandingkan sebagai teks; sebagai angka hanya tahunnya yang terbaca.
+  const isDate = (v: unknown) => /^\d{4}-\d{2}-\d{2}/.test(String(v ?? ""));
+  if (isDate(a) || isDate(b)) return String(a ?? "").localeCompare(String(b ?? ""));
   const an = typeof a === "number" ? a : parseFloat(String(a ?? "").replace(/[^0-9.-]/g, ""));
   const bn = typeof b === "number" ? b : parseFloat(String(b ?? "").replace(/[^0-9.-]/g, ""));
   const looksNumeric = (v: unknown) => typeof v === "number" || (v !== null && v !== undefined && v !== "" && !isNaN(parseFloat(String(v).replace(/[^0-9.-]/g, ""))) && /[0-9]/.test(String(v)));

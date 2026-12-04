@@ -25,12 +25,12 @@ export const realtimeConfigured = () => !!key();
 // subscribe + presence saja. Browser menukarkannya sendiri ke Ably — server tidak perlu memanggil Ably,
 // dan secret key tidak pernah keluar dari server. Perintah TIDAK dipublikasi dari browser — selalu lewat
 // /api/devices/command (dicek izin & dicatat).
-export async function createToken(clientId: string): Promise<unknown> {
+export async function createToken(clientId: string, channel: string = REALTIME_CHANNEL): Promise<unknown> {
   const raw = process.env.ABLY_API_KEY;
   if (!raw || !raw.includes(":")) throw new Error("ABLY_API_KEY belum diset");
   const [keyName, secret] = [raw.slice(0, raw.indexOf(":")), raw.slice(raw.indexOf(":") + 1)];
   const ttl = 60 * 60 * 1000;
-  const capability = JSON.stringify({ [REALTIME_CHANNEL]: ["subscribe", "presence"] });
+  const capability = JSON.stringify({ [channel]: ["subscribe", "presence"] });
   const timestamp = Date.now();
   const nonce = randomBytes(12).toString("hex");
   const text = [keyName, ttl, capability, clientId, timestamp, nonce].map((x) => `${x}\n`).join("");

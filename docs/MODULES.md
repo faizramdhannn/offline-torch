@@ -81,3 +81,7 @@ Angka merah di sidebar (pending) dihitung `lib/pendingCounts.ts` dan ikut `/api/
 ## Mode cadangan bila Neon mati
 
 Bila Neon menolak (kuota habis/HTTP 402, 429, 5xx, atau tidak terjangkau), data user dibaca dari sheet `users` (`lib/usersFallback.ts`, dipakai `getUserByUserName`/`getUsersData`); Neon dicoba lagi tiap 60 detik sehingga pulih sendiri. Direktori toko (`/api/store-directory`: dropdown pengirim/penerima Request Shipment, Dashboard, Bulk, Affiliate) diambil dari sheet `store_address` (hanya Active). Hanya baca: ubah password/profil/izin, invoice, Store Monitor, activity log, pengumuman, dan katalog web tetap butuh Neon. Pembatas percobaan login pindah ke memori server, dan gate profil dilewati. Data sheet bisa tertinggal: kolom opsional `role` dan `active` (FALSE = ditolak).
+
+## Siapa sedang membuka halaman
+
+Semua user login saling melihat (TopBar, `components/PagePresence.tsx`, `lib/pagePresence.ts`). Ably presence channel `pages`, token `GET /api/realtime/token?scope=pages` (clientId `user:<user_name>`). Tidak menyimpan data. Memakai kuota koneksi & pesan Ably bersama Store Monitor; webhook Ably harus tetap difilter ke channel `stores` saja.

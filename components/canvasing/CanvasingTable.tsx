@@ -7,6 +7,13 @@ import { SortableTh } from "@/components/shared/SortableTh";
 import type { SortDirection } from "@/hooks/useSortableTable";
 import { tableWrapClassGlass, theadClassGlass } from "@/components/shared/tableStyles";
 
+// "2026-12-03" → "03 Des 2026"; kosong/"null"/format lain ditangani apa adanya.
+function dateLabel(v: string) {
+  if (!v || v === "null") return "—";
+  const d = new Date(`${v}T00:00:00`);
+  return isNaN(d.getTime()) ? v : d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 interface CanvasingTableProps {
   items: Canvasing[];
   onRowClick: (entry: Canvasing) => void;
@@ -46,13 +53,13 @@ export function CanvasingTable({
       <table className="w-full table-fixed text-[11px]">
         <thead className={theadClassGlass}>
           <tr>
+            <SortableTh label="Tanggal" active={sortKey === "visit_at"} dir={sortDir} onClick={() => toggleSort?.("visit_at")} className={`${thClass} w-[92px]`} />
             <SortableTh label="Store" active={sortKey === "store"} dir={sortDir} onClick={() => toggleSort?.("store")} className={`${thClass} w-[84px]`} />
             <SortableTh label="Name" active={sortKey === "name"} dir={sortDir} onClick={() => toggleSort?.("name")} className={`${thClass} w-[150px]`} />
             <SortableTh label="CP" active={sortKey === "contact_person"} dir={sortDir} onClick={() => toggleSort?.("contact_person")} className={`${thClass} w-[90px]`} />
             <SortableTh label="Category" active={sortKey === "category"} dir={sortDir} onClick={() => toggleSort?.("category")} className={`${thClass} w-[100px]`} />
             <SortableTh label="Sub Category" active={sortKey === "sub_category"} dir={sortDir} onClick={() => toggleSort?.("sub_category")} className={`${thClass} w-[120px]`} />
             <SortableTh label="Canvasser" active={sortKey === "canvasser"} dir={sortDir} onClick={() => toggleSort?.("canvasser")} className={`${thClass} w-[90px]`} />
-            <SortableTh label="Visit At" active={sortKey === "visit_at"} dir={sortDir} onClick={() => toggleSort?.("visit_at")} className={`${thClass} w-[92px]`} />
             <SortableTh label="Status" active={sortKey === "result_status"} dir={sortDir} onClick={() => toggleSort?.("result_status")} className={`${thClass} w-[96px]`} />
             <th className={`${thClass} w-[40px] text-center`}>Foto</th>
             <th className={`${thClass} w-[68px]`}>Action</th>
@@ -71,6 +78,9 @@ export function CanvasingTable({
                 className="cursor-pointer transition-colors hover:bg-gray-50/80"
                 onClick={() => onRowClick(item)}
               >
+                <td className={`${tdClass} whitespace-nowrap tabular-nums text-gray-700`}>
+                  {dateLabel(item.visit_at)}
+                </td>
                 <td className={`${tdClass} truncate font-medium text-gray-700`} title={toTitleCase(item.store)}>
                   {toTitleCase(item.store)}
                 </td>
@@ -88,9 +98,6 @@ export function CanvasingTable({
                 </td>
                 <td className={`${tdClass} truncate`} title={item.canvasser}>
                   {item.canvasser}
-                </td>
-                <td className={`${tdClass} tabular-nums text-gray-500`}>
-                  {item.visit_at}
                 </td>
                 <td className={tdClass}>
                   <StatusBadge status={item.result_status} />

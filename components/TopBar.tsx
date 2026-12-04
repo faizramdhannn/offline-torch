@@ -6,6 +6,7 @@ import { Pencil, Check, X, Megaphone, ImagePlus, Trash2 } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { useTheme } from "@/context/ThemeContext";
 import NotificationBell from "@/components/NotificationBell";
+import PagePresence from "@/components/PagePresence";
 import { compressImageFile } from "@/lib/compressImage";
 
 // Hanya user dengan id ini yang boleh mengedit announcement bar — dicek juga
@@ -283,6 +284,9 @@ export default function TopBar() {
             )
           )}
         </div>
+
+        {/* ── User lain yang sedang membuka halaman ini ── */}
+        <PagePresence user={user} />
 
         {/* ── Pil kanan: tema, notifikasi, profil, logout ── */}
         <div className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-black/[0.06] p-1 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
