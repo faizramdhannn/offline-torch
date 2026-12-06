@@ -187,7 +187,7 @@ export default function StepErpPage() {
     );
   }, [flatEntries, search]);
 
-  const { sorted: sortedEntries, sortKey, sortDir, toggleSort } = useSortableTable(filteredEntries, "created_at");
+  const { sorted: sortedEntries, sortKey, sortDir, toggleSort } = useSortableTable(filteredEntries, "created_at", "desc");
 
   const totalPages = Math.max(1, Math.ceil(sortedEntries.length / PAGE_SIZE));
   const pagedEntries = sortedEntries.slice(

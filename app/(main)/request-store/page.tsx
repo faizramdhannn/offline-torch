@@ -436,7 +436,7 @@ export default function RequestStorePage() {
   const requesterOptions = distinctSorted(scopedData.map((d) => d.requester));
   const reasonOptions = distinctSorted(scopedData.map((d) => d.reason_request));
 
-  const { sorted: sortedData, sortKey, sortDir, toggleSort } = useSortableTable(filteredData, "date");
+  const { sorted: sortedData, sortKey, sortDir, toggleSort } = useSortableTable(filteredData, "date", "desc");
 
   const indexOfLast = currentPage * itemsPerPage;
   const indexOfFirst = indexOfLast - itemsPerPage;

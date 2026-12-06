@@ -169,7 +169,7 @@ function OrderDetailPopup({ groupLabel, orderNames, rows, trafficMap, onClose }:
     name: string; paidDate: string; subtotal: number; discountCode: string | null;
     trafficCode: string | null; online: boolean; location: string; itemCount: number;
   }[];
-  const { sorted: sortedSummaries, sortKey, sortDir, toggleSort } = useSortableTable(orderSummariesAll, "paidDate");
+  const { sorted: sortedSummaries, sortKey, sortDir, toggleSort } = useSortableTable(orderSummariesAll, "paidDate", "desc");
 
   if (!groupLabel || orderNames.length === 0) return null;
 
@@ -1326,7 +1326,7 @@ useEffect(() => {
     return { orders, totalRevenue, totalOrders: orders.length, dailyData, revenueByStore };
   })();
 
-  const { sorted: sortedOnlineOrders, sortKey: onlineSortKey, sortDir: onlineSortDir, toggleSort: toggleOnlineSort } = useSortableTable(onlineOrderData.orders, "date");
+  const { sorted: sortedOnlineOrders, sortKey: onlineSortKey, sortDir: onlineSortDir, toggleSort: toggleOnlineSort } = useSortableTable(onlineOrderData.orders, "date", "desc");
 
   // ─── Summary Stats ────────────────────────────────────────────────────────
   const totalRevenue = (() => {

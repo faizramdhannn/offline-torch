@@ -4,7 +4,20 @@ import { useMemo, useState } from "react";
 
 export type SortDirection = "asc" | "desc";
 
-function compareValues(a: unknown, b: unknown): number {
+// Tanggal → waktu (ms); NaN bila bukan tanggal. Mengerti "yyyy-mm-dd[ T]hh:mm", ISO penuh, dan "dd/mm/yyyy[ hh:mm:ss]".
+// Tanpa ini angka pertama saja yang terbaca (tahun/hari), sehingga urutan tanggal salah.
+export function dateTime(v: unknown): number {
+  const s = String(v ?? "").trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+  if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+  if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  return NaN;
+}
+
+export function compareValues(a: unknown, b: unknown): number {
+  const ta = dateTime(a), tb = dateTime(b);
+  if (!isNaN(ta) || !isNaN(tb)) return isNaN(ta) ? -1 : isNaN(tb) ? 1 : ta - tb; // bukan tanggal/kosong dianggap paling lama
   const an = typeof a === "number" ? a : parseFloat(String(a ?? "").replace(/[^0-9.-]/g, ""));
   const bn = typeof b === "number" ? b : parseFloat(String(b ?? "").replace(/[^0-9.-]/g, ""));
   const looksNumeric = (v: unknown) => typeof v === "number" || (v !== null && v !== undefined && v !== "" && !isNaN(parseFloat(String(v).replace(/[^0-9.-]/g, ""))) && /[0-9]/.test(String(v)));

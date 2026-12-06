@@ -437,7 +437,7 @@ export default function DailyChecklistPage() {
     return true;
   });
 
-  const { sorted: sortedRows, sortKey, sortDir, toggleSort } = useSortableTable(filteredRows, "created_at");
+  const { sorted: sortedRows, sortKey, sortDir, toggleSort } = useSortableTable(filteredRows, "created_at", "desc");
 
   if (!user) return null;
 

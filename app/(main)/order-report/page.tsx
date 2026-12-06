@@ -494,7 +494,7 @@ export default function OrderReportPage() {
     XLSX.writeFile(wb, `order_report_${new Date().toISOString().split("T")[0]}.xlsx`);
   };
 
-  const { sorted: sortedData, sortKey, sortDir, toggleSort } = useSortableTable(filteredData, "order_date");
+  const { sorted: sortedData, sortKey, sortDir, toggleSort } = useSortableTable(filteredData, "order_date", "desc");
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;

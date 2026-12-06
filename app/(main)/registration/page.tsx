@@ -117,7 +117,7 @@ export default function RegistrationPage() {
     ? data.filter(r => r.status === "pending")
     : data;
 
-  const { sorted: sortedData, sortKey, sortDir, toggleSort } = useSortableTable(displayedData, "request_at");
+  const { sorted: sortedData, sortKey, sortDir, toggleSort } = useSortableTable(displayedData, "request_at", "desc");
 
   const handleApprove = (request: RegistrationRequest) => {
     setSelectedRequest(request);

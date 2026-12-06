@@ -386,7 +386,7 @@ export default function TrafficStorePage() {
   }, [data, filterStore, filterTraffic, filterConvert, filterCategory, filterReasonNotBuy, filterSearch, filterDateFrom, filterDateTo, isStoreUser, userStore]);
 
   const fd = filteredData();
-  const { sorted: sortedFd, sortKey, sortDir, toggleSort } = useSortableTable(fd, "date");
+  const { sorted: sortedFd, sortKey, sortDir, toggleSort } = useSortableTable(fd, "date", "desc");
   const paginated = sortedFd.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const openAdd = () => {

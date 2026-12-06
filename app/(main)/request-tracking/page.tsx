@@ -532,7 +532,7 @@ export default function RequestTrackingPage() {
   })();
 
   const hasActiveSearch = searchReceiver.trim().length > 0;
-  const { sorted: sortedData, sortKey, sortDir, toggleSort } = useSortableTable(filteredData, "date");
+  const { sorted: sortedData, sortKey, sortDir, toggleSort } = useSortableTable(filteredData, "date", "desc");
   const indexOfLast = currentPage * itemsPerPage;
   const indexOfFirst = indexOfLast - itemsPerPage;
   const currentItems = sortedData.slice(indexOfFirst, indexOfLast);

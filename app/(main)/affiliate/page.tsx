@@ -588,7 +588,7 @@ function OrderAffiliateTab({
     );
   }, [orders, search]);
 
-  const { sorted: sortedFiltered, sortKey, sortDir, toggleSort } = useSortableTable(filtered, "order_date");
+  const { sorted: sortedFiltered, sortKey, sortDir, toggleSort } = useSortableTable(filtered, "order_date", "desc");
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
