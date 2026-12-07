@@ -1,8 +1,10 @@
 "use client";
 
 import { notify } from "@/lib/dialog";
-import { useState, useCallback, useRef, useEffect } from "react";
-import { QRCodeCanvas } from "qrcode.react";
+import { useState, useCallback } from "react";
+import { useMemo } from "react";
+import { PT_MM, fitText, labelGeometry, type Measure } from "@/lib/labelLayout";
+import { buildLabelPdf, qrOf } from "@/lib/labelPdf";
 
 interface StockItem {
   sku: string;
@@ -38,13 +40,19 @@ const PAPER_SIZES: PaperSize[] = [
   { id: "f4", label: "F4", w: 210, h: 330 },
 ];
 
-const LABEL_W_MM = 20;
-const LABEL_H_MM = 25;
-const MARGIN_MM  = 5;
+// Ukuran label (mm). Bawaan 50×25 untuk printer label thermal; bisa diubah sesuai gulungan yang dipakai.
+const LABEL_PRESETS = [
+  { w: 50, h: 25 },
+  { w: 40, h: 20 },
+  { w: 30, h: 15 },
+  { w: 60, h: 30 },
+  { w: 20, h: 25 },
+];
+const MARGIN_MM = 5;
 
-function calcGrid(paper: PaperSize) {
-  const cols = Math.floor((paper.w - MARGIN_MM * 2) / LABEL_W_MM);
-  const rows = Math.floor((paper.h - MARGIN_MM * 2) / LABEL_H_MM);
+function calcGrid(paper: PaperSize, lw: number, lh: number) {
+  const cols = Math.max(0, Math.floor((paper.w - MARGIN_MM * 2) / lw));
+  const rows = Math.max(0, Math.floor((paper.h - MARGIN_MM * 2) / lh));
   return { cols, rows, max: cols * rows };
 }
 
@@ -53,167 +61,56 @@ function toProperCase(str: string) {
   return str.toLowerCase().split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
-// Render QRCodeCanvas offscreen, ambil dataURL via ref
-function useQRDataUrl(sku: string, size: number) {
-  const [dataUrl, setDataUrl] = useState("");
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+// Lebar teks (mm) dari kanvas browser: Arial tebal = metrik Helvetica tebal yang dipakai PDF, jadi pratinjau = hasil cetak.
+let measureCtx: CanvasRenderingContext2D | null = null;
+const measureBrowser: Measure = (text, pt) => {
+  if (!measureCtx && typeof document !== "undefined") {
+    measureCtx = document.createElement("canvas").getContext("2d");
+    if (measureCtx) measureCtx.font = "bold 100px Arial, Helvetica, sans-serif";
+  }
+  return measureCtx ? (measureCtx.measureText(text).width / 100) * pt * PT_MM : text.length * pt * PT_MM * 0.6;
+};
 
-  useEffect(() => {
-    // QRCodeCanvas merender ke DOM — kita buat container sementara
-    const container = document.createElement("div");
-    container.style.cssText = "position:absolute;left:-9999px;top:-9999px";
-    document.body.appendChild(container);
-
-    // Buat canvas element
-    const canvas = document.createElement("canvas");
-    container.appendChild(canvas);
-
-    // Render QR ke canvas menggunakan qrcode.react internal API
-    // Cara paling reliable: buat QRCodeCanvas via ReactDOM
-    import("react-dom/client").then(({ createRoot }) => {
-      const root = createRoot(container);
-      root.render(
-        // @ts-ignore
-        <QRCodeCanvas
-          value={sku}
-          size={size}
-          level="H"
-          includeMargin={false}
-          ref={(el: HTMLCanvasElement | null) => {
-            if (el) {
-              setDataUrl(el.toDataURL("image/png"));
-            }
-          }}
-        />
-      );
-      setTimeout(() => {
-        root.unmount();
-        document.body.removeChild(container);
-      }, 500);
-    });
-  }, [sku, size]);
-
-  return dataUrl;
-}
-
-// Preview label tunggal di modal
-function LabelPreview({
-  sku,
-  item_name,
-  width,
-  height,
-}: {
-  sku: string;
-  item_name: string;
-  width: number;
-  height: number;
-}) {
-  const qrSize = Math.floor(width - 4);
-
+// Satu label dalam SVG berukuran mm (viewBox = ukuran label): QR kotak di kiri, nama produk di kanan.
+function LabelSvg({ sku, item_name, w, h, widthPx, guide }: { sku: string; item_name: string; w: number; h: number; widthPx: number; guide?: boolean }) {
+  const g = labelGeometry(w, h);
+  const fit = useMemo(() => fitText(item_name.toUpperCase(), g.textW, g.textH, measureBrowser), [item_name, g.textW, g.textH]);
+  const { n, rects } = qrOf(sku);
+  const mod = g.qr / n;
   return (
-    <div
-      style={{
-        width,
-        height,
-        border: "0.5px dashed #bfdbfe",
-        background: "#eff6ff",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 1,
-        overflow: "hidden",
-        gap: 1,
-        position: "absolute",
-      }}
-    >
-      <QRCodeCanvas
-        value={sku}
-        size={qrSize}
-        level="H"
-        includeMargin={false}
-        style={{ width: qrSize, height: qrSize }}
-      />
-      <div
-        style={{
-          fontSize: Math.max(4, width * 0.075),
-          color: "#1f2937",
-          textAlign: "center",
-          width: "100%",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          paddingInline: 1,
-          fontFamily: "Arial, sans-serif",
-          fontWeight: 700,
-          lineHeight: 1.2,
-        }}
-      >
-        {item_name.toUpperCase()}
-      </div>
-    </div>
+    <svg width={widthPx} height={(widthPx * h) / w} viewBox={`0 0 ${w} ${h}`} style={{ display: "block", background: "#ffffff" }}>
+      {guide && <rect x={0.05} y={0.05} width={w - 0.1} height={h - 0.1} fill="none" stroke="#d1d5db" strokeWidth={0.1} />}
+      {rects.map((r, i) => <rect key={i} x={g.qrX + r.x * mod} y={g.qrY + r.y * mod} width={r.w * mod} height={mod} fill="#000000" shapeRendering="crispEdges" />)}
+      {fit.lines.map((line, i) => (
+        <text key={i} x={g.textX} y={g.pad + fit.baselines[i]} fontSize={fit.pt * PT_MM} fontFamily="Arial, Helvetica, sans-serif" fontWeight={700} fill="#000000">{line}</text>
+      ))}
+    </svg>
   );
 }
 
-// Helper: render QRCodeCanvas ke offscreen canvas dan ambil dataURL
-async function getQRDataUrl(sku: string, size: number): Promise<string> {
-  return new Promise((resolve) => {
-    const container = document.createElement("div");
-    container.style.cssText = "position:fixed;left:-9999px;top:-9999px;visibility:hidden";
-    document.body.appendChild(container);
-
-    import("react-dom/client").then(({ createRoot }) => {
-      const root = createRoot(container);
-
-      const Capture = () => {
-        const ref = useCallback((canvas: HTMLCanvasElement | null) => {
-          if (canvas) {
-            // tunggu render selesai
-            requestAnimationFrame(() => {
-              const url = canvas.toDataURL("image/png");
-              resolve(url);
-              root.unmount();
-              document.body.removeChild(container);
-            });
-          }
-        }, []);
-
-        return (
-          <QRCodeCanvas
-            value={sku}
-            size={size}
-            level="H"
-            includeMargin={false}
-            // @ts-ignore — qrcode.react v3 meneruskan ref ke canvas element
-            ref={ref}
-          />
-        );
-      };
-
-      root.render(<Capture />);
-    });
-  });
-}
-
 export default function PrintBarcodeModal({ items, onClose }: Props) {
+  const [mode, setMode] = useState<"roll" | "sheet">("roll"); // roll = printer label thermal (1 label per halaman, seperti BarTender)
+  const [labelW, setLabelW] = useState(50);
+  const [labelH, setLabelH] = useState(25);
   const [selectedPaper, setSelectedPaper] = useState<PaperSize>(PAPER_SIZES[0]);
   const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([]);
   const [search, setSearch] = useState("");
   const [previewPage, setPreviewPage] = useState(1);
   const [generating, setGenerating] = useState(false);
 
-  const grid = calcGrid(selectedPaper);
+  const lw = Math.min(200, Math.max(10, labelW || 0));
+  const lh = Math.min(200, Math.max(8, labelH || 0));
+  const sheet = mode === "sheet";
+  const grid = sheet ? calcGrid(selectedPaper, lw, lh) : { cols: 1, rows: 1, max: 1 };
   const totalLabels = selectedItems.reduce((s, i) => s + i.qty, 0);
-  const totalPages = Math.max(1, Math.ceil(totalLabels / grid.max));
+  const totalPages = Math.max(1, Math.ceil(totalLabels / Math.max(1, grid.max)));
 
   const allLabels: SelectedItem[] = [];
   selectedItems.forEach((si) => {
     for (let i = 0; i < si.qty; i++) allLabels.push(si);
   });
-  const pageLabels = allLabels.slice(
-    (previewPage - 1) * grid.max,
-    previewPage * grid.max
-  );
+  const pageNo = Math.min(previewPage, totalPages);
+  const pageLabels = allLabels.slice((pageNo - 1) * grid.max, pageNo * grid.max);
 
   const uniqueItems = items.filter(
     (item, idx, arr) => arr.findIndex((i) => i.sku === item.sku) === idx
@@ -242,70 +139,32 @@ export default function PrintBarcodeModal({ items, onClose }: Props) {
   };
 
   const handleDownload = useCallback(async () => {
-    if (totalLabels === 0) return;
+    if (totalLabels === 0 || grid.max === 0) return;
     setGenerating(true);
     try {
-      const jsPDFModule = await import("jspdf");
-      const jsPDF = jsPDFModule.default;
-      const orientation = selectedPaper.h > selectedPaper.w ? "portrait" : "landscape";
-      const doc = new jsPDF({ orientation, unit: "mm", format: [selectedPaper.w, selectedPaper.h] });
-      const { cols, rows } = calcGrid(selectedPaper);
-
-      // Pre-generate semua QR dataURL (200px cukup tajam untuk 2cm di 96dpi+)
-      const uniqueSkus = [...new Set(allLabels.map((l) => l.sku))];
-      const qrCache: Record<string, string> = {};
-      await Promise.all(
-        uniqueSkus.map(async (sku) => {
-          qrCache[sku] = await getQRDataUrl(sku, 200);
-        })
-      );
-
-      let labelIdx = 0;
-      for (let page = 0; page < totalPages; page++) {
-        if (page > 0) doc.addPage([selectedPaper.w, selectedPaper.h], orientation);
-
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            if (labelIdx >= allLabels.length) break;
-            const item = allLabels[labelIdx++];
-            const x = MARGIN_MM + c * LABEL_W_MM;
-            const y = MARGIN_MM + r * LABEL_H_MM;
-
-            const qrSize = LABEL_W_MM - 2;
-            const qrX = x + (LABEL_W_MM - qrSize) / 2;
-            const qrY = y + 0.5;
-            doc.addImage(qrCache[item.sku], "PNG", qrX, qrY, qrSize, qrSize);
-
-            const nameY = qrY + qrSize + 1.5;
-            doc.setFontSize(5);
-            doc.setFont("helvetica", "bold");
-            doc.text(item.item_name.toUpperCase(), x + LABEL_W_MM / 2, nameY, {
-              align: "center",
-              maxWidth: LABEL_W_MM - 1,
-            });
-
-            doc.setDrawColor(220, 220, 220);
-            doc.setLineWidth(0.1);
-            doc.rect(x, y, LABEL_W_MM, LABEL_H_MM);
-          }
-        }
-      }
-
-      doc.save(`qr_label_${selectedPaper.label.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.pdf`);
+      const jsPDF = (await import("jspdf")).default;
+      const doc = buildLabelPdf(jsPDF, {
+        labels: allLabels, w: lw, h: lh,
+        sheet: sheet ? { w: selectedPaper.w, h: selectedPaper.h, margin: MARGIN_MM, cols: grid.cols, rows: grid.rows } : undefined,
+      });
+      doc.save(`label_${sheet ? selectedPaper.label.toLowerCase() : `${lw}x${lh}`}_${new Date().toISOString().slice(0, 10)}.pdf`);
     } catch (err) {
       console.error("PDF error:", err);
-      notify("Gagal generate PDF. Pastikan jspdf sudah terinstall: npm install jspdf");
+      notify("Gagal membuat PDF label.");
     } finally {
       setGenerating(false);
     }
-  }, [allLabels, selectedPaper, totalLabels, totalPages]);
+  }, [allLabels, selectedPaper, totalLabels, grid.max, grid.cols, sheet, lw, lh]);
 
   const PREVIEW_BOX_W = 320;
-  const scale = PREVIEW_BOX_W / selectedPaper.w;
-  const previewH = selectedPaper.h * scale;
-  const previewLabelW = LABEL_W_MM * scale;
-  const previewLabelH = LABEL_H_MM * scale;
-  const previewMargin = MARGIN_MM * scale;
+  const pw = sheet ? selectedPaper.w : lw;
+  const ph = sheet ? selectedPaper.h : lh;
+  const scale = PREVIEW_BOX_W / pw;
+  const previewH = ph * scale;
+  const previewLabelW = lw * scale;
+  const previewLabelH = lh * scale;
+  const previewMargin = sheet ? MARGIN_MM * scale : 0;
+  const emptyLabel = { sku: "SKU", item_name: "Nama Produk" };
 
   return (
     <div
@@ -320,8 +179,8 @@ export default function PrintBarcodeModal({ items, onClose }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Print QR Label</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Label ukuran 2 cm × 2.5 cm · QR code + nama item</p>
+            <h2 className="text-base font-semibold text-gray-900">Print Label Barcode</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Label {lw} × {lh} mm · QR code di kiri, nama produk di kanan</p>
           </div>
           <button
             onClick={onClose}
@@ -340,37 +199,59 @@ export default function PrintBarcodeModal({ items, onClose }: Props) {
             {/* Left panel */}
             <div className="flex-1 px-4 py-5 md:px-6 md:border-r border-gray-100 border-b md:border-b-0" style={{ minWidth: 0 }}>
 
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">1. Ukuran kertas</p>
-              <div className="grid grid-cols-4 gap-2 mb-4">
-                {PAPER_SIZES.map((p) => {
-                  const g = calcGrid(p);
-                  const active = p.id === selectedPaper.id;
-                  return (
-                    <button
-                      key={p.id}
-                      onClick={() => { setSelectedPaper(p); setPreviewPage(1); }}
-                      className={`rounded-lg border py-2 px-1 text-center transition-all ${
-                        active ? "border-gray-800 bg-blue-50 text-blue-700" : "border-gray-200 bg-white hover:bg-gray-50 text-gray-700"
-                      }`}
-                    >
-                      <div className="text-sm font-semibold">{p.label}</div>
-                      <div className={`text-[9px] mt-0.5 ${active ? "text-blue-500" : "text-gray-400"}`}>{p.w / 10}×{p.h / 10} cm</div>
-                      <div className={`text-[9px] font-semibold mt-1 ${active ? "text-blue-600" : "text-gray-500"}`}>maks. {g.max} label</div>
-                    </button>
-                  );
-                })}
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">1. Ukuran label &amp; kertas</p>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {([["roll", "Roll thermal", "1 label per halaman"], ["sheet", "Kertas lembar", "A4 / A5 / A6 / F4"]] as const).map(([id, title, sub]) => (
+                  <button key={id} onClick={() => { setMode(id); setPreviewPage(1); }}
+                    className={`rounded-lg border py-2 px-2 text-center transition-all ${mode === id ? "border-gray-800 bg-blue-50 text-blue-700" : "border-gray-200 bg-white hover:bg-gray-50 text-gray-700"}`}>
+                    <div className="text-sm font-semibold">{title}</div>
+                    <div className="text-[10px] text-gray-400">{sub}</div>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                {LABEL_PRESETS.map((p) => (
+                  <button key={`${p.w}x${p.h}`} onClick={() => { setLabelW(p.w); setLabelH(p.h); setPreviewPage(1); }}
+                    className={`rounded-full border px-3 py-1 text-xs ${p.w === lw && p.h === lh ? "border-gray-800 bg-blue-50 text-blue-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}>
+                    {p.w}×{p.h}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 mb-4 text-xs text-gray-600">
+                <span>Lebar</span>
+                <input type="number" min={10} max={200} value={labelW} onChange={(e) => setLabelW(parseFloat(e.target.value) || 0)} className="w-16 rounded border border-gray-200 px-2 py-1 text-center" />
+                <span>× Tinggi</span>
+                <input type="number" min={8} max={200} value={labelH} onChange={(e) => setLabelH(parseFloat(e.target.value) || 0)} className="w-16 rounded border border-gray-200 px-2 py-1 text-center" />
+                <span>mm</span>
               </div>
 
-              <div className="rounded-lg bg-gray-50 px-3 py-2 mb-5 flex items-center gap-2">
-                <svg className="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-                </svg>
-                <span className="text-xs text-gray-500">
-                  <span className="font-semibold text-gray-700">{selectedPaper.label}</span>{" "}
-                  ({selectedPaper.w / 10}×{selectedPaper.h / 10} cm) — {grid.cols} kolom × {grid.rows} baris ={" "}
-                  <span className="font-semibold text-gray-700">{grid.max} label per halaman</span>
-                </span>
-              </div>
+              {sheet && (
+                <>
+                  <div className="grid grid-cols-4 gap-2 mb-3">
+                    {PAPER_SIZES.map((p) => {
+                      const g = calcGrid(p, lw, lh);
+                      const active = p.id === selectedPaper.id;
+                      return (
+                        <button
+                          key={p.id}
+                          onClick={() => { setSelectedPaper(p); setPreviewPage(1); }}
+                          className={`rounded-lg border py-2 px-1 text-center transition-all ${
+                            active ? "border-gray-800 bg-blue-50 text-blue-700" : "border-gray-200 bg-white hover:bg-gray-50 text-gray-700"
+                          }`}
+                        >
+                          <div className="text-sm font-semibold">{p.label}</div>
+                          <div className={`text-[9px] mt-0.5 ${active ? "text-blue-500" : "text-gray-400"}`}>{p.w / 10}×{p.h / 10} cm</div>
+                          <div className={`text-[9px] font-semibold mt-1 ${active ? "text-blue-600" : "text-gray-500"}`}>maks. {g.max} label</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="rounded-lg bg-gray-50 px-3 py-2 mb-5 text-xs text-gray-500">
+                    {grid.max === 0 ? "Label lebih besar dari kertas." : <>{grid.cols} kolom × {grid.rows} baris = <span className="font-semibold text-gray-700">{grid.max} label per halaman</span></>}
+                  </div>
+                </>
+              )}
+              {!sheet && <p className="rounded-lg bg-gray-50 px-3 py-2 mb-5 text-xs text-gray-500">Ukuran halaman PDF = ukuran label ({lw}×{lh} mm). Saat mencetak pilih skala <span className="font-semibold text-gray-700">100% / Actual size</span> dan ukuran kertas yang sama dengan label.</p>}
 
               <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">2. Pilih item &amp; jumlah</p>
               <input
@@ -462,51 +343,21 @@ export default function PrintBarcodeModal({ items, onClose }: Props) {
 
             {/* Right panel — preview */}
             <div className="w-full px-4 py-5 md:w-[380px] md:shrink-0 md:px-6">
-              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-3">3. Preview tata letak</p>
+              <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-3">3. Preview {sheet ? "tata letak" : "label"}</p>
 
-              <div className="border border-gray-200 rounded-lg bg-gray-50 flex items-center justify-center p-3 mb-3" style={{ minHeight: 200 }}>
-                <div
-                  style={{
-                    width: PREVIEW_BOX_W,
-                    height: previewH,
-                    background: "#fff",
-                    border: "1px solid #d1d5db",
-                    position: "relative",
-                    borderRadius: 2,
-                    overflow: "hidden",
-                    flexShrink: 0,
-                  }}
-                >
-                  {Array.from({ length: grid.rows }).map((_, r) =>
+              <div className="border border-gray-200 rounded-lg bg-gray-50 flex items-center justify-center p-3 mb-3" style={{ minHeight: 120 }}>
+                <div style={{ width: PREVIEW_BOX_W, height: previewH, background: "#fff", border: "1px solid #d1d5db", position: "relative", borderRadius: 2, overflow: "hidden", flexShrink: 0 }}>
+                  {grid.max > 0 && Array.from({ length: grid.rows }).map((_, r) =>
                     Array.from({ length: grid.cols }).map((_, c) => {
-                      const idx = r * grid.cols + c;
-                      const lbl = pageLabels[idx];
+                      const lbl = pageLabels[r * grid.cols + c];
                       const x = previewMargin + c * previewLabelW;
                       const y = previewMargin + r * previewLabelH;
-                      if (lbl) {
-                        return (
-                          <div key={`${r}-${c}`} style={{ position: "absolute", left: x, top: y }}>
-                            <LabelPreview
-                              sku={lbl.sku}
-                              item_name={lbl.item_name}
-                              width={previewLabelW}
-                              height={previewLabelH}
-                            />
-                          </div>
-                        );
-                      }
+                      if (!lbl && totalLabels > 0) return <div key={`${r}-${c}`} style={{ position: "absolute", left: x, top: y, width: previewLabelW, height: previewLabelH, border: "0.5px dashed #e5e7eb" }} />;
+                      const shown = lbl || emptyLabel;
                       return (
-                        <div
-                          key={`${r}-${c}`}
-                          style={{
-                            position: "absolute",
-                            left: x,
-                            top: y,
-                            width: previewLabelW,
-                            height: previewLabelH,
-                            border: "0.5px dashed #e5e7eb",
-                          }}
-                        />
+                        <div key={`${r}-${c}`} style={{ position: "absolute", left: x, top: y, opacity: lbl ? 1 : 0.35 }}>
+                          <LabelSvg sku={shown.sku} item_name={shown.item_name} w={lw} h={lh} widthPx={previewLabelW} guide={sheet} />
+                        </div>
                       );
                     })
                   )}
@@ -515,7 +366,7 @@ export default function PrintBarcodeModal({ items, onClose }: Props) {
 
               <div className="text-center mb-3">
                 <p className="text-xs text-gray-500">
-                  Halaman <span className="font-semibold text-gray-700">{previewPage}</span> dari{" "}
+                  Halaman <span className="font-semibold text-gray-700">{pageNo}</span> dari{" "}
                   <span className="font-semibold text-gray-700">{totalPages}</span>
                   {" · "}
                   <span className="font-semibold text-gray-700">{totalLabels}</span> label total
@@ -524,17 +375,17 @@ export default function PrintBarcodeModal({ items, onClose }: Props) {
 
               {totalPages > 1 && (
                 <div className="flex items-center justify-center gap-2 mb-3">
-                  <button onClick={() => setPreviewPage((p) => Math.max(1, p - 1))} disabled={previewPage === 1} className="px-3 py-1 text-xs border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">← Prev</button>
-                  <span className="text-xs text-gray-500">{previewPage} / {totalPages}</span>
-                  <button onClick={() => setPreviewPage((p) => Math.min(totalPages, p + 1))} disabled={previewPage === totalPages} className="px-3 py-1 text-xs border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">Next →</button>
+                  <button onClick={() => setPreviewPage((p) => Math.max(1, p - 1))} disabled={pageNo === 1} className="px-3 py-1 text-xs border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">← Prev</button>
+                  <span className="text-xs text-gray-500">{pageNo} / {totalPages}</span>
+                  <button onClick={() => setPreviewPage((p) => Math.min(totalPages, p + 1))} disabled={pageNo === totalPages} className="px-3 py-1 text-xs border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50">Next →</button>
                 </div>
               )}
 
               <div className="rounded-lg bg-gray-50 px-3 py-2.5 space-y-1">
                 {[
-                  ["Kertas", `${selectedPaper.label} (${selectedPaper.w / 10}×${selectedPaper.h / 10} cm)`],
-                  ["Tata letak", `${grid.cols} × ${grid.rows} = ${grid.max} per halaman`],
-                  ["Ukuran label", "2 cm × 2.5 cm"],
+                  ["Mode", sheet ? `Lembar ${selectedPaper.label} (${selectedPaper.w / 10}×${selectedPaper.h / 10} cm)` : "Roll thermal"],
+                  ["Ukuran label", `${lw} × ${lh} mm`],
+                  ["Tata letak", sheet ? `${grid.cols} × ${grid.rows} = ${grid.max} per halaman` : "1 label per halaman"],
                   ["Total halaman", `${totalPages}`],
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between">
@@ -554,28 +405,16 @@ export default function PrintBarcodeModal({ items, onClose }: Props) {
           </button>
           <button
             onClick={handleDownload}
-            disabled={totalLabels === 0 || generating}
+            disabled={totalLabels === 0 || generating || grid.max === 0}
             className="flex items-center gap-2 px-5 py-2 bg-gray-800 hover:bg-gray-900 text-white text-sm font-medium rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            {generating ? (
-              <>
-                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-                Generating PDF…
-              </>
-            ) : (
+            {generating ? "Membuat PDF…" : (
               <>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
                 </svg>
                 Download PDF
-                {totalLabels > 0 && (
-                  <span className="bg-gray-800 text-white text-[10px] rounded px-1.5 py-0.5">
-                    {totalLabels} label · {totalPages} hal
-                  </span>
-                )}
+                {totalLabels > 0 && <span className="bg-gray-800 text-white text-[10px] rounded px-1.5 py-0.5">{totalLabels} label · {totalPages} hal</span>}
               </>
             )}
           </button>
