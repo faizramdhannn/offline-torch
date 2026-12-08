@@ -23,6 +23,7 @@ import { DetailPopup } from "@/components/canvasing/DetailPopup";
 import { compressImageFile } from "@/lib/compressImage";
 import { EntryModal, EntryFormData } from "@/components/canvasing/EntryModal";
 import { ReportView, buildReportData } from "@/components/canvasing/ReportView";
+import { buildRawData } from "@/components/canvasing/rawExport";
 import type { TaftOption } from "@/components/canvasing/CanvasserPicker";
 import { canvasserStats, normalizeCanvasser } from "@/lib/canvassers";
 import { periodRange, todayWib } from "@/lib/storeReport";
@@ -448,6 +449,10 @@ export default function CanvasingPage() {
     const ws = XLSX.utils.json_to_sheet(reportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Canvasing Report");
+    const raw = XLSX.utils.json_to_sheet(buildRawData(filteredData, toTitleCase));
+    raw["!cols"] = [12, 14, 28, 18, 16, 18, 18, 14, 50, 8, 40, 19, 19, 12].map((wch) => ({ wch }));
+    raw["!autofilter"] = { ref: raw["!ref"] || "A1" };
+    XLSX.utils.book_append_sheet(wb, raw, "Raw Data");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(canvasserStats(filteredData, tafts).map((p) => ({
       Canvasser: p.name, Store: p.stores.map(toTitleCase).join(", "), Kunjungan: p.total, "Hari aktif": p.days,
       Sendiri: p.solo, Tim: p.team, Deal: p.deal, "Masih berjalan": p.pipeline, Gugur: p.lost,
