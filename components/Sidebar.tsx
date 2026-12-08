@@ -32,6 +32,8 @@ interface SidebarProps {
     report_store?: boolean;
     request_tracking?: boolean;
     tracking_edit?: boolean;
+    tracking_allocation?: boolean;
+    tracking_allocation_all?: boolean;
     attendance?: boolean;
     attendance_store?: boolean;       // ← NEW
     attendance_store_all?: boolean;   // ← NEW
@@ -51,7 +53,7 @@ interface SidebarProps {
     jastiper?: boolean;
     bulk_order?: boolean;
     bulk_order_all?: boolean;
-    pending?: { cancel_order?: number; material_issue?: number; employee_discount?: number; shipment?: number; invoice?: number };
+    pending?: { cancel_order?: number; material_issue?: number; employee_discount?: number; shipment?: number; invoice?: number; allocation?: number };
   };
 }
 
@@ -88,6 +90,7 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
     if (
       pathname === "/request-store" ||
       pathname === "/request-tracking" ||
+      pathname === "/tracking-allocation" ||
       pathname === "/invoice"
     )
       return "request";
@@ -119,6 +122,7 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
     const isRequestPath =
       pathname === "/request-store" ||
       pathname === "/request-tracking" ||
+      pathname === "/tracking-allocation" ||
       pathname === "/invoice" ||
       pathname === "/material-issue";
     const isOrderPath =
@@ -134,6 +138,7 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
     const wasRequestPath =
       prev === "/request-store" ||
       prev === "/request-tracking" ||
+      prev === "/tracking-allocation" ||
       prev === "/invoice" ||
       prev === "/material-issue";
     const wasOrderPath =
@@ -217,15 +222,17 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
   const hasTrackingAccess = !!(
     permissions.request_tracking || permissions.tracking_edit
   );
+  const hasAllocationAccess = !!(permissions.tracking_allocation || permissions.tracking_allocation_all);
   const hasInvoiceAccess = !!permissions.invoice;
   const hasMaterialIssueAccess = !!permissions.material_issue;
   const hasEmployeeDiscountAccess =
     !!permissions.employee_discount || !!permissions.employee_discount_approval;
   const showRequestGroup =
-    hasRequestAccess || hasTrackingAccess || hasInvoiceAccess || hasMaterialIssueAccess || hasEmployeeDiscountAccess;
+    hasRequestAccess || hasTrackingAccess || hasAllocationAccess || hasInvoiceAccess || hasMaterialIssueAccess || hasEmployeeDiscountAccess;
   const isRequestActive =
     pathname === "/request-store" ||
     pathname === "/request-tracking" ||
+      pathname === "/tracking-allocation" ||
     pathname === "/invoice" ||
     pathname === "/material-issue" ||
     pathname === "/employee-discount";
@@ -681,6 +688,11 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
     </svg>
   );
+  const allocationIcon = (
+    <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M7 7h12m0 0l-4-4m4 4l-4 4M17 17H5m0 0l4-4m-4 4l4 4" />
+    </svg>
+  );
   const analyticsIcon = (
     <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -732,6 +744,7 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
     { path: "/material-issue", label: "Material Issue", icon: materialIssueIcon, show: hasMaterialIssueAccess, badge: pending.material_issue },
     { path: "/employee-discount", label: "Employee Discount", icon: employeeDiscountIcon, show: hasEmployeeDiscountAccess, badge: pending.employee_discount },
     { path: "/request-tracking", label: "Shipment", icon: shipmentIcon, show: hasTrackingAccess, badge: pending.shipment },
+    { path: "/tracking-allocation", label: "Tracking Allocation", icon: allocationIcon, show: hasAllocationAccess, badge: pending.allocation },
   ];
 
   const orderItems = [
@@ -918,7 +931,8 @@ export default function Sidebar({ userName, permissions }: SidebarProps) {
       {(permissions?.request ||
         permissions?.edit_request ||
         permissions?.request_tracking ||
-        permissions?.tracking_edit) && (
+        permissions?.tracking_edit ||
+        permissions?.tracking_allocation) && (
         <NotificationListener username={loginName} />
       )}
 

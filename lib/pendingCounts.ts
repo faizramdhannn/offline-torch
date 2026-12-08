@@ -1,4 +1,5 @@
 import type { UserRow } from "./users";
+import { canSeeAllocation, steMissing } from "./trackingAllocation";
 // Sheets dimuat dinamis: paket Google (±400 ms CPU saat cold start) tidak ikut dimuat untuk akun yang tak butuh angka ini.
 let sheets: Promise<typeof import("./sheets")> | null = null;
 const getSheetData = async (name: string) => (await (sheets ??= import("./sheets"))).getSheetData(name);
@@ -12,6 +13,7 @@ export interface PendingCounts {
   employee_discount?: number;
   shipment?: number;
   invoice?: number;
+  allocation?: number;
 }
 
 const isTrue = (v: unknown) => v === "TRUE";
@@ -19,7 +21,7 @@ const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
 /** Apakah akun ini punya angka pending sama sekali (kalau tidak, /api/auth/me tak perlu memuat Sheets/cache). */
 export const hasPendingScope = (u: UserRow) =>
-  [u.edit_request, u.tracking_edit, u.material_issue_all, u.employee_discount_approval, u.invoice_approval].some(isTrue) || u.role === "super_admin";
+  [u.edit_request, u.tracking_edit, u.material_issue_all, u.employee_discount_approval, u.invoice_approval, u.tracking_allocation, u.tracking_allocation_all].some(isTrue) || u.role === "super_admin";
 
 export async function computePending(user: UserRow): Promise<PendingCounts> {
   const out: PendingCounts = {};
@@ -39,6 +41,17 @@ export async function computePending(user: UserRow): Promise<PendingCounts> {
     jobs.push(
       getSheetData("request_tracking").then((rows: any[]) => {
         out.shipment = rows.filter((r) => r.id && !String(r.link_tracking ?? "").trim()).length;
+      })
+    );
+  }
+
+  // Tracking Allocation: MR sudah Approved tapi STE belum dibuat — hanya baris yang boleh dilihat user (admin: semua).
+  if (isTrue(user.tracking_allocation) || isTrue(user.tracking_allocation_all) || user.role === "super_admin") {
+    const all = user.role === "super_admin" || isTrue(user.tracking_allocation_all);
+    const names = [user.user_name, user.name].filter(Boolean);
+    jobs.push(
+      getSheetData("tracking_allocation").then((rows: any[]) => {
+        out.allocation = rows.filter((r) => r.id && steMissing(r) && (all || canSeeAllocation(r, names))).length;
       })
     );
   }

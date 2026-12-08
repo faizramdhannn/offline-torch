@@ -153,6 +153,7 @@ export const RULES: Rule[] = [
     identity: ID,
     privileged: [{ param: "isTrackingEdit", any: ["tracking_edit"] }],
   }),
+  need("/api/tracking-allocation", ["tracking_allocation", "tracking_allocation_all"]),
   need("/api/sales", ["sales_view", "sales_view_all"]),
   need("/api/step-erp", ["step_erp", "step_erp_all"]),
   need("/api/attendance/report", ["attendance_report"], ["POST"]),

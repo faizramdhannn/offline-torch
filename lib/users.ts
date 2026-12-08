@@ -11,7 +11,7 @@ export const PERMISSION_KEYS = [
   "stock_opname", "stock_import", "stock_export", "stock_view_store", "stock_view_pca",
   "stock_view_master", "stock_view_hpp", "stock_view_hpt", "stock_view_hpj",
   "stock_refresh_javelin", "traffic_store", "report_store", "request_tracking",
-  "tracking_edit", "stock_opname_report", "attendance", "attendance_report",
+  "tracking_edit", "tracking_allocation", "tracking_allocation_all", "stock_opname_report", "attendance", "attendance_report",
   "invoice", "invoice_create", "invoice_edit", "invoice_delete", "invoice_master",
   "sales_view", "sales_view_all", "attendance_store", "attendance_store_all",
   "material_issue", "material_issue_all", "asset_store", "step_erp", "step_erp_all",

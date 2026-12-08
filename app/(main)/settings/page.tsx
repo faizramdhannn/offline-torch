@@ -83,6 +83,8 @@ interface UserData {
   material_issue: string;
   material_issue_all: string;
   asset_store: string;
+  tracking_allocation: string;
+  tracking_allocation_all: string;
   step_erp: string;
   step_erp_all: string;
   employee_discount: string;

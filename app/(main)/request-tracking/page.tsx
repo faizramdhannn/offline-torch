@@ -184,6 +184,23 @@ export default function RequestTrackingPage() {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }, [searchReceiver, statusFilter, pathname, router]);
 
+  // Datang dari Tracking Allocation ("Buat shipment"): buka form Add dengan pengirim, penerima & nomor MR/STE terisi.
+  const prefilledRef = useRef(false);
+  useEffect(() => {
+    if (prefilledRef.current || !user || !user.request_tracking || storeAddresses.length === 0) return;
+    if (searchParams.get("new") !== "1") return;
+    prefilledRef.current = true;
+    const sender = searchParams.get("sender") ?? "";
+    const receiver = searchParams.get("receiver") ?? "";
+    const so = searchParams.get("so") ?? "";
+    const recv = storeAddresses.find((s) => s.store_location === receiver);
+    setForm({ ...emptyForm, sender: storeAddresses.some((s) => s.store_location === sender) ? sender : "", type_reason: "Request Product", sales_order: so, receiver: recv ? formatStoreAddress(recv) : "" });
+    setSelectedSenderDetails(storeAddresses.find((s) => s.store_location === sender) || null);
+    setAddReceiverMode("dropdown");
+    setAddReceiverStore(recv ? receiver : "");
+    setShowAddModal(true);
+  }, [user, storeAddresses, searchParams]);
+
   const handleIframeLoad = useCallback(() => {
     setIframeReady(true);
     if (pendingResiRef.current && iframeRef.current?.contentWindow) {

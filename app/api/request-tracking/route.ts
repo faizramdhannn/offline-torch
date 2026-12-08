@@ -10,6 +10,7 @@ import { uploadToGoogleDrive } from '@/lib/drive';
 import { notifyUser } from '@/lib/notifications';
 import { canSeeShipment } from '@/lib/shipmentVisibility';
 import { validateTypeDetail } from '@/lib/shipmentType';
+import { fillResiFromShipment } from '@/lib/allocationResi';
 
 async function extractTextFromPdf(pdfBuffer: Buffer): Promise<string> {
   try {
@@ -279,6 +280,11 @@ async function handlePUT(request: NextRequest) {
     ];
 
     await updateSheetRow('request_tracking', rowIndex, updatedRow);
+
+    // Resi baru + nomor MR/STE di shipment → isi resi di Tracking Allocation (hanya yang resinya kosong).
+    if (newFile && newFile.size > 0 && trackingNumber) {
+      await fillResiFromShipment(sales_order ?? existing.sales_order ?? '', trackingNumber);
+    }
 
     // "Resi selesai" yang sebenarnya = resi/file BERHASIL di-upload (bukan
     // toggle has_processed terpisah, yang jarang dipakai di frontend). Kasih

@@ -65,6 +65,8 @@ export const PERM_GROUPS: {
       { key: "edit_request",     label: "Edit" },
       { key: "request_tracking", label: "Shipment" },
       { key: "tracking_edit",    label: "Resi" },
+      { key: "tracking_allocation",     label: "Alokasi" },
+      { key: "tracking_allocation_all", label: "Alokasi All" },
       { key: "traffic_store",    label: "Traffic" },
       { key: "report_store",     label: "Report" },
     ],

@@ -17,7 +17,7 @@ async function handleGET(request: NextRequest) {
   let pending = {};
   if (hasPendingScope(user)) {
     const { withCache } = await import("@/lib/sheets");
-    const pkey = `pending:${user.user_name}:${user.role}:${[user.edit_request, user.tracking_edit, user.material_issue_all, user.employee_discount_approval, user.invoice_approval].join("")}`;
+    const pkey = `pending:${user.user_name}:${user.role}:${[user.edit_request, user.tracking_edit, user.material_issue_all, user.employee_discount_approval, user.invoice_approval, user.tracking_allocation, user.tracking_allocation_all].join("")}`;
     pending = await withCache(pkey, 60_000, () => computePending(user)).catch(() => ({}));
   }
   return NextResponse.json({ ok: true, build: serverBuildId(), pending, user: toClientUser(user) }, { headers: { "Cache-Control": "no-store" } });

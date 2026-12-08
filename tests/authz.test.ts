@@ -13,6 +13,12 @@ describe("aturan akses /api", () => {
     expect(rule("/api/registration", "POST").public).toBe(true);
   });
 
+  it("tracking allocation butuh izin menunya", () => {
+    for (const m of ["GET", "POST", "PUT", "DELETE"]) {
+      expect(rule("/api/tracking-allocation", m).any).toEqual(["tracking_allocation", "tracking_allocation_all"]);
+    }
+  });
+
   it("registrasi GET/PUT butuh registration_request", () => {
     expect(rule("/api/registration", "GET").public).toBeFalsy();
     expect(rule("/api/registration", "GET").any).toEqual(["registration_request"]);

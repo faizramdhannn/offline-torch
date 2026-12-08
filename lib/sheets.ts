@@ -38,6 +38,7 @@ const SPREADSHEET_MAP: Record<string, string> = {
   shopify_import: process.env.SPREADSHEET_ORDER || "",
   master_traffic: process.env.SPREADSHEET_ORDER || "",
   request_tracking: process.env.SPREADSHEET_STORE || "",
+  tracking_allocation: process.env.SPREADSHEET_STORE || "",
   sto_store: process.env.SPREADSHEET_STORE || "",
   sto_store_report: process.env.SPREADSHEET_STORE || "",
   schedule_taft: process.env.SPREADSHEET_ATTENDANCE || "",
