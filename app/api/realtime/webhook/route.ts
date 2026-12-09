@@ -36,6 +36,7 @@ async function handlePOST(request: NextRequest) {
   }
   if (events.length) {
     await ensureDevicesSchema();
+    let touched = false; // ada perubahan nyata (online/offline/baterai) → baru perlu cek peringatan
     for (const e of events) {
       const bat = typeof e.data.battery === "number" ? Math.round(e.data.battery) : null;
       const chg = typeof e.data.charging === "boolean" ? e.data.charging : null;
@@ -43,11 +44,13 @@ async function handlePOST(request: NextRequest) {
         const sig = `${bat}|${chg}`;
         if (lastBattery.get(e.clientId) === sig) continue;
         lastBattery.set(e.clientId, sig);
+        touched = true;
         await sql`
           UPDATE store_devices SET battery = ${bat}, charging = ${chg}
           WHERE device_id = ${e.clientId} AND (battery IS DISTINCT FROM ${bat} OR charging IS DISTINCT FROM ${chg})
         `;
       } else if (e.action === "leave") {
+        touched = true;
         const r = await sql`
           UPDATE store_devices SET online = false, offline_since = now(), last_seen = now()
           WHERE device_id = ${e.clientId} AND online = true RETURNING device_id
@@ -56,6 +59,7 @@ async function handlePOST(request: NextRequest) {
       } else {
         const prev = await sql`SELECT online FROM store_devices WHERE device_id = ${e.clientId}`;
         if (!prev.length) continue;
+        touched = true;
         await sql`
           UPDATE store_devices SET online = true, offline_since = NULL, last_seen = now(), battery = ${bat}, charging = ${chg}
           WHERE device_id = ${e.clientId}
@@ -63,7 +67,8 @@ async function handlePOST(request: NextRequest) {
         if (prev[0].online === false) await logDeviceEvent(e.clientId, "online");
       }
     }
-    await checkDeviceAlerts().catch((er) => console.error("device alerts", er));
+    // Update tanpa perubahan baterai (pindah halaman/tab) tidak perlu menjalankan query peringatan.
+    if (touched) await checkDeviceAlerts().catch((er) => console.error("device alerts", er));
   }
   return NextResponse.json({ ok: true });
 }
