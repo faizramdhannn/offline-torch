@@ -231,7 +231,10 @@ export default function TrackingAllocationPage() {
   );
 
   const openAdd = () => {
-    setForm(emptyForm()); // pengirim & penerima dipilih bebas (toko bisa meminta atau mengirim) setFormError(""); setShowForm(true);
+    // Pengirim & penerima dipilih bebas (toko bisa meminta atau mengirim), jadi tidak ada isian awal.
+    setForm(emptyForm());
+    setFormError("");
+    setShowForm(true);
   };
   const openEdit = (r: Row) => {
     setForm({ ...emptyForm(), ...(Object.fromEntries(Object.keys(emptyForm()).map((k) => [k, String((r as any)[k] ?? "")])) as any) });
