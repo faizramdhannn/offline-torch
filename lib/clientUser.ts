@@ -1,4 +1,4 @@
-import { PERMISSION_KEYS, type UserRow } from "./users";
+import { PERMISSION_KEYS, hasFlag, type UserRow } from "./users";
 
 // Bentuk user yang disimpan di browser (login + penyegaran lewat /api/auth/me).
 export function toClientUser(user: UserRow) {
@@ -13,7 +13,7 @@ export function toClientUser(user: UserRow) {
     role: user.role,
     is_super_admin: user.role === "super_admin",
   };
-  for (const k of PERMISSION_KEYS) out[k] = user[k] === "TRUE";
+  for (const k of PERMISSION_KEYS) out[k] = hasFlag(user, k);
   out.db_fallback = user.db_fallback === "TRUE"; // mode cadangan (Neon mati): gate profil dilewati
   // Store Monitor: izin sendiri, tetapi pemegang akses Settings & Super Admin otomatis boleh (kompatibel dengan sebelumnya).
   out.store_monitor = user.store_monitor === "TRUE" || user.user_setting === "TRUE" || user.role === "super_admin";

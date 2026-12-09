@@ -27,7 +27,7 @@ const FIELDS = ["date", "pic", "type", "from_store", "to_store", "qty", "mr_no",
 
 async function who(request: NextRequest) {
   const user = await sessionUser(request);
-  const isAll = !!user && (user.role === "super_admin" || user.tracking_allocation_all === "TRUE");
+  const isAll = !!user && (user.role === "super_admin" || user.role === "admin" || user.tracking_allocation_all === "TRUE");
   // Nama toko sering beda dengan user_name ("Torch Lembong" vs "lembong") — keduanya dipakai mencocokkan.
   const names = user ? [user.user_name, user.name].filter(Boolean) : [];
   return { user, isAll, names };

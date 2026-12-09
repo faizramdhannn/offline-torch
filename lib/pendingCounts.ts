@@ -21,7 +21,7 @@ const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
 /** Apakah akun ini punya angka pending sama sekali (kalau tidak, /api/auth/me tak perlu memuat Sheets/cache). */
 export const hasPendingScope = (u: UserRow) =>
-  [u.edit_request, u.tracking_edit, u.material_issue_all, u.employee_discount_approval, u.invoice_approval, u.tracking_allocation, u.tracking_allocation_all].some(isTrue) || u.role === "super_admin";
+  [u.edit_request, u.tracking_edit, u.material_issue_all, u.employee_discount_approval, u.invoice_approval, u.tracking_allocation, u.tracking_allocation_all].some(isTrue) || u.role === "super_admin" || u.role === "admin";
 
 export async function computePending(user: UserRow): Promise<PendingCounts> {
   const out: PendingCounts = {};
@@ -46,8 +46,8 @@ export async function computePending(user: UserRow): Promise<PendingCounts> {
   }
 
   // Tracking Allocation: MR sudah Approved tapi STE belum dibuat — hanya baris yang boleh dilihat user (admin: semua).
-  if (isTrue(user.tracking_allocation) || isTrue(user.tracking_allocation_all) || user.role === "super_admin") {
-    const all = user.role === "super_admin" || isTrue(user.tracking_allocation_all);
+  if (isTrue(user.tracking_allocation) || isTrue(user.tracking_allocation_all) || user.role === "super_admin" || user.role === "admin") {
+    const all = user.role === "super_admin" || user.role === "admin" || isTrue(user.tracking_allocation_all);
     const names = [user.user_name, user.name].filter(Boolean);
     jobs.push(
       getSheetData("tracking_allocation").then((rows: any[]) => {

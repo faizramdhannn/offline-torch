@@ -19,6 +19,12 @@ export const PERMISSION_KEYS = [
   "daily_checklist_all", "stock_pca_view", "affiliate_view", "jastiper", "store_monitor", "invoice_approval", "bulk_order", "bulk_order_all", "calendar_manage",
 ];
 
+// Izin yang otomatis menyala untuk Super Admin dan Admin (tidak perlu dicentang per akun): menu baru tidak
+// boleh membuat Super Admin terkunci hanya karena JSONB izinnya belum memuat kunci barunya.
+export const SUPER_ADMIN_AUTO = new Set(["tracking_allocation", "tracking_allocation_all"]);
+export const hasFlag = (u: { role?: string } & Record<string, any>, k: string) =>
+  u[k] === "TRUE" || ((u.role === "super_admin" || u.role === "admin") && SUPER_ADMIN_AUTO.has(k));
+
 // Role dinamis (tabel app_roles, lib/roles.ts). Tiga bawaan: super_admin, admin, store.
 export type Role = string;
 

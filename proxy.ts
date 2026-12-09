@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { matchRule, sessionInfo, isTrue, SCOPED_HEADER } from "@/lib/authz";
-import { getUserCached } from "@/lib/users";
+import { getUserCached, hasFlag } from "@/lib/users";
 import { timed } from "@/lib/cpuStats";
 
 // Penegakan akses di server — aturan ada di RULES (lib/authz.ts).
@@ -23,7 +23,7 @@ async function handleProxy(request: NextRequest) {
   if (!user || user.active === "FALSE" || info.iat < Number(user.sessions_valid_after)) {
     return NextResponse.json({ error: "Sesi berakhir, silakan login ulang" }, { status: 401 });
   }
-  if (rule.any.length > 0 && !rule.any.some((k) => isTrue(user[k]))) {
+  if (rule.any.length > 0 && !rule.any.some((k) => hasFlag(user, k))) {
     return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
   }
   // Ikat identitas & hak data ke sesi (hanya GET).
