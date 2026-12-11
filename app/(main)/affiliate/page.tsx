@@ -10,7 +10,6 @@ import { SortableTh } from "@/components/shared/SortableTh";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { hasTextSelection } from "@/lib/utils";
 import { QRCodeCanvas } from "qrcode.react";
-import { Onest } from "next/font/google";
 import Popup from "@/components/Popup";
 import { Button } from "@/components/shared/Button";
 import { SearchShortcutHint } from "@/components/shared/SearchShortcutHint";
@@ -30,7 +29,10 @@ import { Modal } from "@/components/shared/Modal";
 import { Plus, Pencil, Trash2, Download, ScanLine, QrCode, Eye, Share2 } from "lucide-react";
 
 // Font kartu affiliate (juga dipakai di canvas saat download).
-const onest = Onest({ subsets: ["latin"], weight: ["500", "700", "800"], display: "swap" });
+// Dimuat browser lewat stylesheet, bukan next/font/google: pengambilan font saat build pernah menggagalkan deploy
+// (Google mengirim URL yang tidak dikenali Turbopack).
+const ONEST = "'Onest', sans-serif";
+const ONEST_CSS = "https://fonts.googleapis.com/css2?family=Onest:wght@500;700;800&display=swap";
 
 type MainTab = "list" | "orders" | "claims" | "report" | "master";
 type ReportSubTab = "affiliate" | "store";
@@ -351,7 +353,7 @@ function AffiliateCard({ affiliate, store }: { affiliate: MasterAffiliate; store
       const qrCanvas = document.getElementById(`affiliate-qr-hd-${affiliate.id}`) as HTMLCanvasElement | null;
       if (!qrCanvas) throw new Error("QR canvas not found");
 
-      const ff = onest.style.fontFamily;
+      const ff = ONEST;
       await Promise.all([document.fonts.load(`700 40px ${ff}`, "Kode"), document.fonts.load(`800 30px ${ff}`, "Torch"), document.fonts.load(`500 20px ${ff}`, "Alamat")]);
       const img = new Image();
       await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(new Error("banner")); img.src = "/affiliate-card.webp"; });
@@ -453,7 +455,8 @@ function AffiliateCard({ affiliate, store }: { affiliate: MasterAffiliate; store
   };
 
   return (
-    <GlassCard className={`flex items-center gap-4 ${onest.className}`}>
+    <GlassCard className="flex items-center gap-4" style={{ fontFamily: ONEST }}>
+      <link rel="stylesheet" href={ONEST_CSS} precedence="default" />
       <div className="flex-shrink-0">
         {/* QR resolusi tinggi (tersembunyi) khusus untuk gambar download */}
         <QRCodeCanvas id={`affiliate-qr-hd-${affiliate.id}`} value={waLink} size={400} level="H" className="hidden" />
