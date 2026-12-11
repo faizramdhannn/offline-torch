@@ -185,21 +185,25 @@ export default function RequestTrackingPage() {
   }, [searchReceiver, statusFilter, pathname, router]);
 
   // Datang dari Tracking Allocation ("Buat shipment"): buka form Add dengan pengirim, penerima & nomor MR/STE terisi.
+  // Parameter disalin saat render pertama: effect sinkron filter di atas langsung membersihkan URL
+  // sebelum daftar toko selesai dimuat.
+  const [prefill] = useState(() =>
+    searchParams.get("new") === "1"
+      ? { sender: searchParams.get("sender") ?? "", receiver: searchParams.get("receiver") ?? "", so: searchParams.get("so") ?? "" }
+      : null
+  );
   const prefilledRef = useRef(false);
   useEffect(() => {
-    if (prefilledRef.current || !user || !user.request_tracking || storeAddresses.length === 0) return;
-    if (searchParams.get("new") !== "1") return;
+    if (!prefill || prefilledRef.current || !user || !user.request_tracking || storeAddresses.length === 0) return;
     prefilledRef.current = true;
-    const sender = searchParams.get("sender") ?? "";
-    const receiver = searchParams.get("receiver") ?? "";
-    const so = searchParams.get("so") ?? "";
+    const { sender, receiver, so } = prefill;
     const recv = storeAddresses.find((s) => s.store_location === receiver);
     setForm({ ...emptyForm, sender: storeAddresses.some((s) => s.store_location === sender) ? sender : "", type_reason: "Request Product", sales_order: so, receiver: recv ? formatStoreAddress(recv) : "" });
     setSelectedSenderDetails(storeAddresses.find((s) => s.store_location === sender) || null);
     setAddReceiverMode("dropdown");
     setAddReceiverStore(recv ? receiver : "");
     setShowAddModal(true);
-  }, [user, storeAddresses, searchParams]);
+  }, [prefill, user, storeAddresses]);
 
   const handleIframeLoad = useCallback(() => {
     setIframeReady(true);

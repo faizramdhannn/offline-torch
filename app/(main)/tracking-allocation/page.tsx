@@ -11,7 +11,6 @@ import { useSortableTable } from "@/hooks/useSortableTable";
 import { cachedJson } from "@/lib/metaCache";
 import { normStore } from "@/lib/shipmentVisibility";
 import Popup from "@/components/Popup";
-import { SectionHeader } from "@/components/request-tracking/SectionHeader";
 import { Button } from "@/components/shared/Button";
 import { Modal } from "@/components/request-tracking/Modal";
 import { ConfirmationDialog } from "@/components/request-tracking/ConfirmationDialog";
@@ -104,7 +103,7 @@ function SteInput({ busy, onSave }: { busy?: boolean; onSave: (v: string) => voi
         onClick={(e) => e.stopPropagation()}
         placeholder="MAT-STE-2026-…"
         aria-label="No STE"
-        className="w-36 rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-[11px] outline-none focus:border-primary/40 focus:bg-white focus:ring-2 focus:ring-primary/10"
+        className="w-32 rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-[11px] outline-none focus:border-primary/40 focus:bg-white focus:ring-2 focus:ring-primary/10"
       />
       <button type="button" onClick={go} disabled={busy || !v.trim()} title="Simpan No STE" aria-label="Simpan No STE" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-white disabled:opacity-40"><Check className="h-3.5 w-3.5" /></button>
     </span>
@@ -114,7 +113,7 @@ function SteInput({ busy, onSave }: { busy?: boolean; onSave: (v: string) => voi
 function DocCell({ kind, no, status, missing, busy, onStatus, onSaveNo }: { kind: "MR" | "STE"; no: string; status: string; missing?: boolean; busy?: boolean; onStatus?: (v: string) => void; onSaveNo?: (v: string) => void }) {
   if (!no) {
     return (
-      <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-1.5 md:flex-nowrap">
         {missing
           ? <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-600"><AlertTriangle className="h-3 w-3" />STE belum dibuat</span>
           : !onSaveNo && <span className="text-gray-300">—</span>}
@@ -123,8 +122,8 @@ function DocCell({ kind, no, status, missing, busy, onStatus, onSaveNo }: { kind
     );
   }
   return (
-    <div className="space-y-1">
-      <div className="flex items-center gap-1 text-xs font-medium text-gray-800">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 md:flex-nowrap">
+      <div className="flex items-center gap-1 whitespace-nowrap text-xs font-medium text-gray-800">
         <span className="break-all">{no}</span>
         <ErpLink kind={kind} no={no} />
       </div>
@@ -329,7 +328,7 @@ export default function TrackingAllocationPage() {
   if (!user) return null;
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const th = (key: keyof Row, label: string) => (
-    <th onClick={() => toggleSort(key)} className="cursor-pointer whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+    <th onClick={() => toggleSort(key)} className="cursor-pointer whitespace-nowrap px-1.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
       {label}{sortKey === key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
     </th>
   );
@@ -355,34 +354,33 @@ export default function TrackingAllocationPage() {
   return (
     <div className="flex-1 overflow-auto bg-[#F8FAFC]">
       <div className="p-4">
-        <SectionHeader
-          icon={ArrowLeftRight}
-          title="Tracking Allocation"
-          description="Pelacakan Transfer dan Issue antar toko (MR → STE)"
-          actions={
-            <div className="flex gap-2">
-              <Button variant="outline" icon={Download} onClick={exportExcel} disabled={sorted.length === 0}>Export</Button>
-              <Button icon={Plus} onClick={openAdd}>Tambah</Button>
-            </div>
-          }
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="flex items-center gap-2 text-base font-semibold text-gray-900">
+            <ArrowLeftRight className="h-4 w-4 text-primary" />
+            Tracking Allocation
+          </h1>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" icon={Download} onClick={exportExcel} disabled={sorted.length === 0}>Export</Button>
+            <Button size="sm" icon={Plus} onClick={openAdd}>Tambah</Button>
+          </div>
+        </div>
 
         {missingCount > 0 && (
           <button
             onClick={() => { setProgressFilter("ste"); setPage(1); }}
-            className="mt-4 flex w-full items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-left text-xs font-medium text-red-700"
+            className="mt-2 flex w-full items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-left text-xs font-medium text-red-700"
           >
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {missingCount} MR sudah Approved dan STE-nya belum dibuat. Klik untuk melihat.
           </button>
         )}
 
-        <div className="mt-4 space-y-2">
-          <div className="relative">
+        <div className="mt-2 flex flex-col gap-2 xl:flex-row xl:items-center">
+          <div className="relative xl:w-64 xl:shrink-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
             <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Cari toko, PIC, No MR/STE, resi, SO, DN, kebutuhan..." className={`${inputClass()} pl-9`} />
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:flex xl:items-center xl:[&>*]:min-w-0 xl:[&>*]:flex-1">
             <select value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }} aria-label="Filter tipe" className={inputClass()}>
               <option value="all">Semua tipe</option>
               {ALLOC_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -408,10 +406,10 @@ export default function TrackingAllocationPage() {
             <input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} aria-label="Sampai tanggal" title="Sampai tanggal" className={inputClass()} />
             {filterActive && <Button variant="outline" size="sm" onClick={resetFilters}>Reset filter</Button>}
           </div>
-          {filterActive && <p className="text-[11px] text-gray-400">{sorted.length} dari {data.length} data</p>}
+          {filterActive && <p className="shrink-0 text-[11px] text-gray-400">{sorted.length} dari {data.length} data</p>}
         </div>
 
-        <div className="glass-card mt-4 overflow-hidden rounded-2xl">
+        <div className="glass-card mt-2 overflow-hidden rounded-xl">
           {loading ? (
             <div className="py-16 text-center text-xs text-gray-400">Memuat...</div>
           ) : sorted.length === 0 ? (
@@ -420,33 +418,32 @@ export default function TrackingAllocationPage() {
             <>
               {/* Desktop: tabel */}
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full text-xs" data-stack="off">
+                <table className="w-full whitespace-nowrap text-xs" data-stack="off">
                   <thead className="border-b border-gray-100 bg-gray-50/60">
                     <tr>
                       {th("date", "Tanggal")}{th("store", "Toko / PIC")}{th("type", "Tipe")}{th("from_store", "Pengirim → Penerima")}
                       {th("qty", "Qty")}{th("mr_no", "MR")}{th("ste_no", "STE")}{th("progress", "Progres")}
-                      <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">Kebutuhan</th>
-                      <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">Resi / SO / DN</th>
-                      <th className="px-3 py-2.5" />
+                      <th className="px-1.5 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">Kebutuhan</th>
+                      <th className="px-1.5 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">Resi / SO / DN</th>
+                      <th className="px-1.5 py-1" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {items.map((r) => (
-                      <tr key={r.id} className="align-top hover:bg-gray-50/60">
-                        <td className="whitespace-nowrap px-3 py-2.5 text-gray-700">{dateLabel(r.date)}</td>
-                        <td className="px-3 py-2.5"><div className="font-medium text-gray-800">{r.store}</div><div className="text-[11px] text-gray-400">{r.pic || "—"}</div></td>
-                        <td className="px-3 py-2.5"><Pill text={r.type} cls={r.type === "Transfer" ? "bg-sky-50 text-sky-700 border-sky-200" : "bg-violet-50 text-violet-700 border-violet-200"} /></td>
-                        <td className="px-3 py-2.5">{route(r)}</td>
-                        <td className="px-3 py-2.5 font-semibold text-gray-800">{r.qty}</td>
-                        <td className="px-3 py-2.5"><DocCell kind="MR" no={r.mr_no} status={r.mr_status} busy={busyId === `${r.id}:mr_status`} onStatus={(v) => changeStatus(r, "mr_status", v)} /></td>
-                        <td className="px-3 py-2.5"><DocCell kind="STE" no={r.ste_no} status={r.ste_status} missing={steMissing(r)} busy={busyId === `${r.id}:ste_status` || busyId === `${r.id}:ste_no`} onStatus={(v) => changeStatus(r, "ste_status", v)} onSaveNo={(v) => patchRow(r, "ste_no", v, "No STE disimpan")} /></td>
-                        <td className="px-3 py-2.5"><StatusPicker value={r.progress || "Diajukan"} options={PROGRESS_STEPS} cls={PROGRESS_CLASS[r.progress] ?? PROGRESS_CLASS.Diajukan} busy={busyId === `${r.id}:progress`} onChange={(v) => changeStatus(r, "progress", v)} /></td>
-                        <td className="max-w-[200px] px-3 py-2.5 text-gray-600">{r.need || "—"}</td>
-                        <td className="px-3 py-2.5 text-[11px] text-gray-600">
-                          {r.resi && <div>Resi: {r.resi}</div>}{r.sales_order && <div>SO: {r.sales_order}</div>}{r.delivery_note && <div>DN: {r.delivery_note}</div>}
-                          {!r.resi && !r.sales_order && !r.delivery_note && "—"}
+                      <tr key={r.id} className="align-middle leading-tight hover:bg-gray-50/60">
+                        <td className="whitespace-nowrap px-1.5 py-1 text-gray-700">{dateLabel(r.date)}</td>
+                        <td className="px-1.5 py-1"><span className="font-medium text-gray-800">{r.store}</span>{r.pic && <span className="text-[11px] text-gray-400"> · {r.pic}</span>}</td>
+                        <td className="px-1.5 py-1"><Pill text={r.type} cls={r.type === "Transfer" ? "bg-sky-50 text-sky-700 border-sky-200" : "bg-violet-50 text-violet-700 border-violet-200"} /></td>
+                        <td className="px-1.5 py-1">{route(r)}</td>
+                        <td className="px-1.5 py-1 font-semibold text-gray-800">{r.qty}</td>
+                        <td className="px-1.5 py-1"><DocCell kind="MR" no={r.mr_no} status={r.mr_status} busy={busyId === `${r.id}:mr_status`} onStatus={(v) => changeStatus(r, "mr_status", v)} /></td>
+                        <td className="px-1.5 py-1"><DocCell kind="STE" no={r.ste_no} status={r.ste_status} missing={steMissing(r)} busy={busyId === `${r.id}:ste_status` || busyId === `${r.id}:ste_no`} onStatus={(v) => changeStatus(r, "ste_status", v)} onSaveNo={(v) => patchRow(r, "ste_no", v, "No STE disimpan")} /></td>
+                        <td className="px-1.5 py-1"><StatusPicker value={r.progress || "Diajukan"} options={PROGRESS_STEPS} cls={PROGRESS_CLASS[r.progress] ?? PROGRESS_CLASS.Diajukan} busy={busyId === `${r.id}:progress`} onChange={(v) => changeStatus(r, "progress", v)} /></td>
+                        <td className="max-w-[110px] truncate px-1.5 py-1 text-gray-600" title={r.need}>{r.need || "—"}</td>
+                        <td className="px-1.5 py-1 text-[11px] text-gray-600">
+                          {[r.resi && `Resi: ${r.resi}`, r.sales_order && `SO: ${r.sales_order}`, r.delivery_note && `DN: ${r.delivery_note}`].filter(Boolean).join(" · ") || "—"}
                         </td>
-                        <td className="px-3 py-2.5">{actions(r)}</td>
+                        <td className="px-1.5 py-1">{actions(r)}</td>
                       </tr>
                     ))}
                   </tbody>
