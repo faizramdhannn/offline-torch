@@ -91,6 +91,7 @@ export function ShipmentTable({
               <SortableTh label="No. Resi" active={sortKey === "tracking_number"} dir={sortDir} onClick={() => onSortToggle?.("tracking_number")} className={thClass} />
               <SortableTh label="Tipe" active={sortKey === "type_reason"} dir={sortDir} onClick={() => onSortToggle?.("type_reason")} className={thClass} />
               <SortableTh label="No. Order / Isi" active={sortKey === "sales_order"} dir={sortDir} onClick={() => onSortToggle?.("sales_order")} className={thClass} />
+              <SortableTh label="Notes" active={sortKey === "reason"} dir={sortDir} onClick={() => onSortToggle?.("reason")} className={thClass} />
               {canEdit && <SortableTh label="Request By" active={sortKey === "request_by"} dir={sortDir} onClick={() => onSortToggle?.("request_by")} className={thClass} />}
               <th className={thClass}>Status</th>
               {(canEdit || canUpload) && <th className={cn(thClass, "text-center")}>Proses</th>}
@@ -167,6 +168,15 @@ export function ShipmentTable({
                         </span>
                         <OrderLinkButton type={item.type_reason} value={item.sales_order} />
                       </div>
+                    ) : (
+                      <span className="text-gray-300">—</span>
+                    )}
+                  </td>
+
+                  {/* Notes = isian "Alasan / Keterangan"; dipotong "..." bila panjang, teks penuh saat diarahkan kursor */}
+                  <td className={cn(tdClass, "max-w-[140px]")}>
+                    {item.reason ? (
+                      <span className="block truncate text-gray-600" title={item.reason}>{item.reason}</span>
                     ) : (
                       <span className="text-gray-300">—</span>
                     )}
@@ -283,6 +293,8 @@ export function ShipmentTable({
                 <span className="text-[11px] text-gray-400">{item.date}</span>
                 <span className="text-[11px] text-gray-400">· {item.weight} kg</span>
               </div>
+
+              {item.reason && <p className="mt-1.5 truncate text-[11px] text-gray-500" title={item.reason}>Notes: {item.reason}</p>}
 
               {item.tracking_number && (
                 <div
