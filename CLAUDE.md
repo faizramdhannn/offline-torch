@@ -125,6 +125,7 @@ export async function GET(request: NextRequest) { ... jsonWithEtag(request, data
 ## 8. Hemat Vercel Hobby (jangan melanggar tanpa alasan kuat)
 
 Kuota (30 hari) yang pernah hampir habis: **Fluid Active CPU 4 jam**, **Fast Origin Transfer 10 GB**, invocation 1 juta. Kuota dipakai bersama semua proyek di akun yang sama. Praktik yang sudah diterapkan — pertahankan:
+- `proxy.ts` tidak dijalankan untuk `/api/realtime/webhook` dan `/api/drive-image` (publik, paling sering dipanggil).
 - Tidak ada polling server; `visiblePoll` (`lib/poll.ts`) hanya saat tab terlihat. Cek sesi dibatasi 5 menit.
 - Muat ulang berkala halaman minimal **5 menit**, notifikasi 10 menit; saat kembali ke tab hanya memuat bila sudah lewat 1 menit.
 - Waktu CPU per API dicatat di tabel Neon `api_cpu_stats` (`lib/cpuStats.ts`, hanya di Vercel, matikan dengan `CPU_STATS=off`). Route baru dibungkus `export const GET = timed("GET /api/x", handleGET)`. Laporan: `npx tsx scripts/cpu-report.ts`.
@@ -136,7 +137,7 @@ Kuota (30 hari) yang pernah hampir habis: **Fluid Active CPU 4 jam**, **Fast Ori
 - Foto diperkecil di browser (`lib/compressImage.ts`); server tidak memproses ulang foto < 300 KB (`lib/shrinkImage.ts`).
 - PDF katalog dibuat di **browser** atau **GitHub Actions** lalu disimpan ke Vercel Blob — bukan di fungsi Vercel (`lib/catalogPdfCore.ts` isomorfik, `scripts/generate-catalogs.ts`, `.github/workflows/catalog-refresh.yml`; cron Vercel hanya cadangan).
 - Activity log di Neon (bukan Sheets). Skema Neon sekali per versi.
-- Realtime lewat **Ably**, bukan polling: perangkat toko tidak memanggil Vercel berkala. Update presence dibatasi sekali per 30 detik; webhook melewati update tanpa perubahan baterai.
+- Realtime lewat **Ably**, bukan polling: perangkat toko tidak memanggil Vercel berkala. Update presence dibatasi sekali per 3 menit; webhook melewati update tanpa perubahan baterai.
 - Logika jadwal (musik, pengumuman, jam buka) dihitung **di perangkat**, bukan di server/cron.
 - Import dinamis untuk paket besar (`ably`, `leaflet`, Sheets) — hanya dimuat di halaman yang memakainya.
 

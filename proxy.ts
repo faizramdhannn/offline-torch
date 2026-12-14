@@ -51,4 +51,6 @@ async function handleProxy(request: NextRequest) {
 
 export const proxy = timed("proxy", handleProxy);
 
-export const config = { matcher: ["/api/:path*"] };
+// webhook Ably (diamankan secret) & drive-image (gambar publik) dikecualikan: paling sering dipanggil,
+// dan proxy di sana hanya menambah CPU. Jangan menambah pengecualian untuk route yang butuh sesi.
+export const config = { matcher: ["/api/((?!realtime/webhook$|drive-image$).*)"] };

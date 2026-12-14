@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 // online/offline otomatis (koneksi putus = offline), halaman yang dibuka, baterai.
 // Paket `ably` dimuat dinamis, hanya untuk akun toko — halaman lain tidak menanggungnya.
 const ID_KEY = "torch_device_id";
+const UPDATE_GAP_MS = 180_000;
 
 export function getDeviceId(): string {
   try {
@@ -142,7 +143,11 @@ export function useDevicePresence(user: Me | null | undefined) {
           },
         });
         channel = client.channels.get("stores");
+        // Baterai dibaca sebelum enter supaya tidak perlu kiriman kedua (= panggilan webhook tambahan).
+        try { battery = await (navigator as any).getBattery?.(); } catch {}
+        const enteredExtra = extra;
         await channel.presence.enter(snapshot());
+        lastSent = Date.now();
         channel.subscribe("command", (m: any) => {
           const d = m.data || {};
           const t = d.target || {};
@@ -157,23 +162,23 @@ export function useDevicePresence(user: Me | null | undefined) {
           else handlers.forEach((h) => h({ type: d.type, payload: d.payload || {}, id: d.id }));
         });
         try {
-          battery = await (navigator as any).getBattery?.();
           battery?.addEventListener("levelchange", () => updateRef.current?.());
           battery?.addEventListener("chargingchange", () => updateRef.current?.());
         } catch {}
         // Setiap update presence = 1 panggilan webhook ke Vercel. Perubahan halaman/baterai/tab dibatasi
-        // paling sering sekali per 30 detik; perubahan musik (jarang) langsung dikirim.
+        // paling sering sekali per 3 menit (hemat CPU); perubahan musik (jarang) langsung dikirim.
+        // Online/offline tidak terpengaruh: itu enter/leave, bukan update.
         const send = () => {
           lastSent = Date.now();
           channel?.presence.update(snapshot()).catch(() => {});
         };
         updateRef.current = () => {
-          const wait = 30_000 - (Date.now() - lastSent);
+          const wait = UPDATE_GAP_MS - (Date.now() - lastSent);
           if (wait <= 0) send();
           else if (!pendingTimer) pendingTimer = setTimeout(() => { pendingTimer = null; send(); }, wait);
         };
         pushUpdate = send;
-        send();
+        if (extra !== enteredExtra) send(); // status musik berubah selagi menyambung
       } catch {
         // tanpa realtime pun aplikasi tetap jalan normal
       }

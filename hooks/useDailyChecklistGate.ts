@@ -23,6 +23,11 @@ const EXEMPT_PATHS = ["/login", "/capture-attendance", "/daily-job/checklist"];
 const CACHE_TTL_MS = 300_000;
 let cache: { userKey: string; filled: boolean; ts: number } | null = null;
 
+// "Sudah diisi hari ini" disimpan di browser: setelah terisi tidak perlu ditanyakan lagi ke server sampai besok (WIB),
+// termasuk sesudah halaman dimuat ulang.
+const FILLED_KEY = "daily_checklist_filled";
+const filledStamp = (userKey: string) => `${userKey}|${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" })}`;
+
 /**
  * useDailyChecklistGate
  *
@@ -77,6 +82,12 @@ export function useDailyChecklistGate(): DailyChecklistGateState {
         return;
       }
 
+      if (!forceRefresh && localStorage.getItem(FILLED_KEY) === filledStamp(userKey)) {
+        setShowGate(false);
+        setChecked(true);
+        return;
+      }
+
       const res = await fetch(
         `/api/daily-job/checklist?userName=${encodeURIComponent(user.user_name || "")}&name=${encodeURIComponent(user.name || "")}`,
         { cache: "no-store" }
@@ -88,6 +99,8 @@ export function useDailyChecklistGate(): DailyChecklistGateState {
       const row = await res.json();
       const filled = !!row;
       cache = { userKey, filled, ts: now };
+      if (filled) localStorage.setItem(FILLED_KEY, filledStamp(userKey));
+      else localStorage.removeItem(FILLED_KEY);
       setShowGate(!filled);
     } catch {
       // Silently fail — never block the user on network errors

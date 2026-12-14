@@ -38,11 +38,11 @@ const sz = searchParams.get('sz') || 'w400';
       if (response.ok) {
         const contentType = response.headers.get('content-type') || 'image/jpeg';
         if (contentType.startsWith('image/')) {
-          const buffer = await response.arrayBuffer();
-          return new NextResponse(buffer, {
+          // Diteruskan sebagai aliran (tidak ditampung dulu di memori) supaya CPU fungsi kecil.
+          return new NextResponse(response.body, {
             headers: {
               'Content-Type': contentType,
-              'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800',
+              'Cache-Control': 'public, max-age=604800, s-maxage=604800, stale-while-revalidate=604800',
               'CDN-Cache-Control': 'public, max-age=604800',
               'Vercel-CDN-Cache-Control': 'public, max-age=604800',
             },
