@@ -7,11 +7,11 @@ import { SHIPPER_KEY } from "@/lib/shipperCatalog";
 // dengan pembatas rentang harga. Data = satu file JSON di Vercel Blob (dibuat harian).
 export const metadata: Metadata = {
   title: "Torch Shipper Catalog",
-  description: "Harga terbaru, urut termurah",
+  description: "Catalog Clearance Torch",
   // Pratinjau link (WhatsApp dll.): tanpa ini yang tampil ikon situs, bukan logo Torch.
   openGraph: {
     title: "Torch Shipper Catalog",
-    description: "Harga terbaru, urut termurah",
+    description: "Catalog Clearance Torch",
     images: [{ url: "https://www.offlinetorch.my.id/og-torch.png", width: 1200, height: 630 }],
   },
 };
