@@ -73,6 +73,7 @@ export const RULES: Rule[] = [
   pub("/api/affiliate/public"),
   pub("/api/affiliate/report-public"),
   pub("/api/drive-image"),
+  pub("/api/catalog-data"),
   pub("/api/registration", ["POST"]),
 
   // ── Admin / setting ──

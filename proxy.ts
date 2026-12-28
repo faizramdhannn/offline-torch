@@ -53,4 +53,4 @@ export const proxy = timed("proxy", handleProxy);
 
 // webhook Ably (diamankan secret) & drive-image (gambar publik) dikecualikan: paling sering dipanggil,
 // dan proxy di sana hanya menambah CPU. Jangan menambah pengecualian untuk route yang butuh sesi.
-export const config = { matcher: ["/api/((?!realtime/webhook$|drive-image$).*)"] };
+export const config = { matcher: ["/api/((?!realtime/webhook$|drive-image$|catalog-data/).*)"] };
