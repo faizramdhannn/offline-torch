@@ -1,4 +1,4 @@
-import { Bot, Flower2, Globe, Package, Percent, Plane, Store, Truck, type LucideIcon } from "lucide-react";
+import { Bot, Flower2, Globe, Handshake, Package, Percent, Plane, Store, Truck, type LucideIcon } from "lucide-react";
 
 // Daftar katalog publik yang tampil di menu Catalog.
 export interface CatalogEntry {
@@ -21,4 +21,5 @@ export const CATALOGS: CatalogEntry[] = [
   { key: "bulk", name: "Bulk Catalog", path: "/bulk-catalog", tag: "Web", icon: Package, gradient: ["#92400e", "#d97706"] },
   { key: "gundam", name: "Gundam Catalog", path: "/gundam-catalog", tag: "Landscape", icon: Bot, gradient: ["#111827", "#dc2626"], static: true },
   { key: "women", name: "Women Collection", path: "/women-catalog", tag: "Landscape", icon: Flower2, gradient: ["#be185d", "#fb7185"], static: true },
+  { key: "partnership", name: "Profil & Kemitraan", path: "/partnership", tag: "Slide", icon: Handshake, gradient: ["#0f2a33", "#08738c"], static: true },
 ];
